@@ -1,0 +1,98 @@
+import Icon from './icons.js';
+import { ui } from './ui.js';
+import {
+  state, actions, pageMeta, applyTheme,
+} from './store.js';
+import OverviewView from './views/Overview.js';
+import ConsoleView from './views/Console.js';
+import RulesView from './views/RulesView.js';
+import RuleEditorView from './views/RuleEditor.js';
+import CacheView from './views/CacheView.js';
+import LogsView from './views/LogsView.js';
+import HelpView from './views/HelpView.js';
+
+const { createApp, computed, onMounted, watch } = window.Vue;
+
+const VIEWS = {
+  overview: OverviewView,
+  console: ConsoleView,
+  rules: RulesView,
+  rule: RuleEditorView,
+  cache: CacheView,
+  logs: LogsView,
+  help: HelpView,
+};
+
+const NAV = [
+  { key: 'overview', path: '/overview', label: '概览', icon: 'overview' },
+  { key: 'console', path: '/console', label: '调试台', icon: 'console' },
+  { key: 'rules', path: '/rules', label: '规则', icon: 'rules' },
+  { key: 'cache', path: '/cache', label: '缓存', icon: 'cache' },
+  { key: 'logs', path: '/logs', label: '日志', icon: 'logs' },
+  { key: 'help', path: '/help', label: '帮助', icon: 'help' },
+];
+
+const App = {
+  name: 'App',
+  setup() {
+    const meta = pageMeta;
+    const currentView = computed(() => VIEWS[state.route.name] || OverviewView);
+    const viewKey = computed(() => state.route.name + ':' + (state.route.id || ''));
+    const nav = NAV.map(item => ({ ...item, active: () => (item.key === 'rules' ? ['rules', 'rule'].includes(state.route.name) : state.route.name === item.key) }));
+
+    function go(path) {
+      actions.navigate(path);
+    }
+
+    onMounted(() => {
+      applyTheme();
+      actions.refreshAll();
+    });
+
+    watch(meta, m => {
+      document.title = `${m.title} · Mock Server`;
+    }, { immediate: true });
+
+    return {
+      state, actions, meta, currentView, viewKey, nav, go,
+      themeLabel: computed(() => (state.theme === 'dark' ? '切换到浅色' : '切换到深色')),
+    };
+  },
+  template: `
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" @click="go('/overview')" title="回到概览">
+        <span class="brand-mark"><icon name="zap" :size="18"/></span>
+        <span class="brand-copy">
+          <strong>Mock Server</strong>
+          <small>缓存代理 · 双请求编排</small>
+        </span>
+      </button>
+      <nav class="main-nav" aria-label="主导航">
+        <button v-for="item in nav" :key="item.key" class="nav-item" :class="{ active: item.active() }" @click="go(item.path)">
+          <icon :name="item.icon" :size="16"/><span>{{ item.label }}</span>
+        </button>
+      </nav>
+      <div class="topbar-actions">
+        <span class="status-pill"><span class="dot dot-live"></span>运行中</span>
+        <button class="btn btn-ghost btn-icon" :title="themeLabel" @click="actions.toggleTheme">
+          <icon :name="state.theme === 'dark' ? 'sun' : 'moon'" :size="17"/>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <component :is="currentView" :key="viewKey"/>
+    </main>
+
+    <toasts/>
+    <confirm-dialog v-if="state.confirm" :data="state.confirm" @close="actions.resolveConfirm"/>
+  </div>`,
+};
+
+const app = createApp(App);
+app.component('icon', Icon);
+for (const [name, comp] of Object.entries(ui)) {
+  app.component(name, comp);
+}
+app.mount('#app');

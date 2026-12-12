@@ -1,0 +1,36 @@
+# ---- 运行产物 ----
+mock_server.exe
+mock_server.exe~
+mock_server.new.exe
+mock_server.db
+mock_server.db-*
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.log
+
+# ---- 本机配置与临时文件 ----
+.env
+.env.*
+.local/
+.freebuff/
+_ui_review/
+tmp/
+*.bak
+*.tmp
+
+# ---- Go ----
+*.test
+*.out
+coverage.out
+coverage.html
+
+# ---- 编辑器与系统 ----
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini

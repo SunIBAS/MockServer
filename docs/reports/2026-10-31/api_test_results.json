@@ -1,0 +1,4418 @@
+{
+  "base": "http://127.0.0.1:18080",
+  "started_at": "2026-10-31T12:39:55+00:00",
+  "finished_at": "2026-10-31T12:40:02+00:00",
+  "total": 288,
+  "passed": 284,
+  "failed": 4,
+  "pass_rate": 98.61,
+  "by_category": {
+    "静态与管理端基础": {
+      "total": 14,
+      "pass": 14,
+      "fail": 0
+    },
+    "分组 CRUD": {
+      "total": 16,
+      "pass": 16,
+      "fail": 0
+    },
+    "规则 CRUD 与校验": {
+      "total": 26,
+      "pass": 26,
+      "fail": 0
+    },
+    "规则": {
+      "total": 17,
+      "pass": 17,
+      "fail": 0
+    },
+    "内置代理接口": {
+      "total": 36,
+      "pass": 36,
+      "fail": 0
+    },
+    "SSE": {
+      "total": 12,
+      "pass": 12,
+      "fail": 0
+    },
+    "缓存管理": {
+      "total": 50,
+      "pass": 50,
+      "fail": 0
+    },
+    "规则语义与运行模式": {
+      "total": 32,
+      "pass": 31,
+      "fail": 1
+    },
+    "安全与隐私": {
+      "total": 7,
+      "pass": 4,
+      "fail": 3
+    },
+    "CORS": {
+      "total": 11,
+      "pass": 11,
+      "fail": 0
+    },
+    "日志与统计": {
+      "total": 20,
+      "pass": 20,
+      "fail": 0
+    },
+    "导入导出": {
+      "total": 16,
+      "pass": 16,
+      "fail": 0
+    },
+    "刷新与级联删除": {
+      "total": 15,
+      "pass": 15,
+      "fail": 0
+    },
+    "WebSocket": {
+      "total": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "WebSocket 透传录制": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "收尾清理": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "ST01",
+      "category": "静态与管理端基础",
+      "name": "GET /admin 重定向到 /admin/",
+      "ok": true,
+      "expected": "302 + Location: /admin/",
+      "actual": "302 /admin/",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST02",
+      "category": "静态与管理端基础",
+      "name": "GET /admin/ 返回管理界面",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<link rel=\"icon\" href=\"data:,\">\n<title>Mock Server · 缓存代理控制台</title>\n<link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<b…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST03",
+      "category": "静态与管理端基础",
+      "name": "管理界面包含 Vue 挂载点与入口脚本",
+      "ok": true,
+      "expected": "包含 main.js / app",
+      "actual": "<!DOCTYPE html> <html lang=\"zh-CN\"> <head> <meta charset=\"utf-8\"> <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> <meta name=\"referrer\" content=\"no-referrer\"> <link rel=\"icon\" href=\"data:,\"> <title>Mock Server · 缓存代理控制台</title> <link rel=\"stylesheet\" href=\"style.css\"> </head> <b",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST04",
+      "category": "静态与管理端基础",
+      "name": "GET /admin/index.html",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<link rel=\"icon\" href=\"data:,\">\n<title>Mock Server · 缓存代理控制台</title>\n<link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<b…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST05",
+      "category": "静态与管理端基础",
+      "name": "GET /admin/js/main.js",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "import Icon from './icons.js';\nimport { ui } from './ui.js';\nimport {\n  state, actions, pageMeta, applyTheme,\n} from './store.js';\nimport OverviewView from './views/Overview.js';\nimport ConsoleView from './views/Console.js';\nimport RulesView from './views/RulesView.js';\nimport RuleEditorView from '.…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST06",
+      "category": "静态与管理端基础",
+      "name": "main.js 为 JavaScript 内容",
+      "ok": true,
+      "expected": "Content-Type: javascript",
+      "actual": "text/javascript; charset=utf-8",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST07",
+      "category": "静态与管理端基础",
+      "name": "GET /admin/js/ 目录可列举（无鉴权时暴露文件清单）",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "观察项：FileServer 默认目录列表 | <!doctype html>\n<meta name=\"viewport\" content=\"width=device-width\">\n<pre>\n<a href=\"api.js\">api.js</a>\n<a href=\"icons.js\">icons.js</a>\n<a href=\"main.js\">main.js</a>\n<a href=\"store.js\">store.js</a>\n<a href=\"ui.js\">ui.js</a>\n<a href=\"utils.js\">utils.js</a>\n<a href=\"views/\">views/</a>\n</pre>\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST08",
+      "category": "静态与管理端基础",
+      "name": "GET /admin/app.js 旧版死文件仍被打包",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "观察项：web/app.js 未被 index.html 引用，但仍可访问 | /* Mock Server 管理界面（Vue 3，无构建，直接运行）\n * 默认「控制台」为类 Postman 请求工作台：Params/Headers/Body、历史记录、响应面板、复制 cURL */\n/* global Vue */\nvar createApp = Vue.createApp;\nvar reactive = Vue.reactive;\nvar ref = Vue.ref;\nvar computed = Vue.computed;\nvar onMounted = Vue.onMounted;\nvar watch = Vue.watch;\n\nvar API = '/admi…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST09",
+      "category": "静态与管理端基础",
+      "name": "未知管理 API 返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "404 page not found\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST10",
+      "category": "静态与管理端基础",
+      "name": "错误 HTTP 方法返回 405",
+      "ok": true,
+      "expected": "HTTP 405",
+      "actual": "HTTP 405",
+      "note": "Method Not Allowed\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST11",
+      "category": "静态与管理端基础",
+      "name": "管理端不返回 CORS 头（防止任意站点读取）",
+      "ok": true,
+      "expected": "无 Access-Control-Allow-Origin",
+      "actual": "<absent>",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST12",
+      "category": "静态与管理端基础",
+      "name": "GET /admin/api/stats",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"rules\":11,\"groups\":2,\"entries\":0,\"total_bytes\":0,\"hits\":0,\"misses\":0,\"bypass\":0,\"pass\":0,\"passthrough\":0,\"fallback\":0,\"hit_rate\":0}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST12-assert",
+      "category": "静态与管理端基础",
+      "name": "GET /admin/api/stats（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"rules\": 11, \"groups\": 2, \"entries\": 0, \"total_bytes\": 0, \"hits\": 0, \"misses\": 0, \"bypass\": 0, \"pass\": 0, \"passthrough\": 0, \"fallback\": 0, \"hit_rate\": 0}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "ST13",
+      "category": "静态与管理端基础",
+      "name": "启动后存在 2 个分组、11 条规则（1 示例 + 10 内置）",
+      "ok": true,
+      "expected": "groups=2 rules=11",
+      "actual": "groups=2 rules=11",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G01",
+      "category": "分组 CRUD",
+      "name": "列出分组",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "[{\"id\":\"e256932d1af7a111ca300c15\",\"name\":\"示例分组\",\"slug\":\"demo\",\"description\":\"首次启动自动创建的示例分组\",\"rule_count\":1,\"created_at\":\"2026-10-31T12:39:51.270378Z\",\"updated_at\":\"2026-10-31T12:39:51.270378Z\"},{\"id\":\"8e8f255ad9ac48e840a58a87\",\"name\":\"内置测试样例\",\"slug\":\"mock\",\"description\":\"内置接口的演示规则，不允许删除；可停用或修改参数。调用前…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G01-assert",
+      "category": "分组 CRUD",
+      "name": "列出分组（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "[{\"id\": \"e256932d1af7a111ca300c15\", \"name\": \"示例分组\", \"slug\": \"demo\", \"description\": \"首次启动自动创建的示例分组\", \"rule_count\": 1, \"created_at\": \"2026-10-31T12:39:51.270378Z\", \"updated_at\": \"2026-10-31T12:39:51.270378Z\"}, {\"id\": \"8e8f255ad9ac48e840a58a87\", \"name\": \"内置测试样例\", \"slug\": \"mock\", \"description\": \"内置接口的演示规则，不允许删除；可停用或修改参数。调用前缀：/redirect/mock\", \"rule_count\": 10, \"created_at\": \"2026-10-31T12:39:51.2709106Z\", \"updated_at\": \"2026-10-31T12:39:51.2709106Z\"}]",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G02",
+      "category": "分组 CRUD",
+      "name": "新建分组",
+      "ok": true,
+      "expected": "HTTP 201",
+      "actual": "HTTP 201",
+      "note": "{\"id\":\"8965c0346ebaa42b9b125f3d\",\"name\":\"验收分组\",\"slug\":\"audit\",\"description\":\"全量接口验收使用\",\"rule_count\":0,\"created_at\":\"2026-10-31T12:39:55.4172492Z\",\"updated_at\":\"2026-10-31T12:39:55.4172492Z\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G02-assert",
+      "category": "分组 CRUD",
+      "name": "新建分组（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"id\": \"8965c0346ebaa42b9b125f3d\", \"name\": \"验收分组\", \"slug\": \"audit\", \"description\": \"全量接口验收使用\", \"rule_count\": 0, \"created_at\": \"2026-10-31T12:39:55.4172492Z\", \"updated_at\": \"2026-10-31T12:39:55.4172492Z\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G03",
+      "category": "分组 CRUD",
+      "name": "重复分组标识返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"分组标识已被占用\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G04",
+      "category": "分组 CRUD",
+      "name": "非法分组标识返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"分组标识只能使用小写字母、数字和中划线，长度 1-40\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G05",
+      "category": "分组 CRUD",
+      "name": "更新分组",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"id\":\"8965c0346ebaa42b9b125f3d\",\"name\":\"验收分组（已更新）\",\"slug\":\"audit\",\"description\":\"更新说明\",\"rule_count\":0,\"created_at\":\"2026-10-31T12:39:55.4172492Z\",\"updated_at\":\"2026-10-31T12:39:55.4195336Z\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G05-assert",
+      "category": "分组 CRUD",
+      "name": "更新分组（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"id\": \"8965c0346ebaa42b9b125f3d\", \"name\": \"验收分组（已更新）\", \"slug\": \"audit\", \"description\": \"更新说明\", \"rule_count\": 0, \"created_at\": \"2026-10-31T12:39:55.4172492Z\", \"updated_at\": \"2026-10-31T12:39:55.4195336Z\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G06",
+      "category": "分组 CRUD",
+      "name": "更新不存在分组返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"分组不存在\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G07",
+      "category": "分组 CRUD",
+      "name": "新建临时空分组",
+      "ok": true,
+      "expected": "HTTP 201",
+      "actual": "HTTP 201",
+      "note": "{\"id\":\"b423b1c76b6a92b522476d14\",\"name\":\"临时空分组\",\"slug\":\"audit-tmp\",\"rule_count\":0,\"created_at\":\"2026-10-31T12:39:55.4209466Z\",\"updated_at\":\"2026-10-31T12:39:55.4209466Z\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G07-assert",
+      "category": "分组 CRUD",
+      "name": "新建临时空分组（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"id\": \"b423b1c76b6a92b522476d14\", \"name\": \"临时空分组\", \"slug\": \"audit-tmp\", \"rule_count\": 0, \"created_at\": \"2026-10-31T12:39:55.4209466Z\", \"updated_at\": \"2026-10-31T12:39:55.4209466Z\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G08",
+      "category": "分组 CRUD",
+      "name": "删除空分组",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"ok\":true}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G09",
+      "category": "分组 CRUD",
+      "name": "重复删除分组返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"分组不存在\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G10",
+      "category": "分组 CRUD",
+      "name": "删除不存在分组返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"分组不存在\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G11",
+      "category": "分组 CRUD",
+      "name": "分组名为空时以 slug 兜底",
+      "ok": true,
+      "expected": "HTTP 201",
+      "actual": "HTTP 201",
+      "note": "{\"id\":\"9c7aa988ce1083f0060e48e5\",\"name\":\"audit-noname\",\"slug\":\"audit-noname\",\"rule_count\":0,\"created_at\":\"2026-10-31T12:39:55.4234557Z\",\"updated_at\":\"2026-10-31T12:39:55.4234557Z\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "G11-assert",
+      "category": "分组 CRUD",
+      "name": "分组名为空时以 slug 兜底（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"id\": \"9c7aa988ce1083f0060e48e5\", \"name\": \"audit-noname\", \"slug\": \"audit-noname\", \"rule_count\": 0, \"created_at\": \"2026-10-31T12:39:55.4234557Z\", \"updated_at\": \"2026-10-31T12:39:55.4234557Z\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R01",
+      "category": "规则 CRUD 与校验",
+      "name": "新建规则缺少分组返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"请先选择规则分组，规则入口统一为 /redirect/{分组}/...\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R02",
+      "category": "规则 CRUD 与校验",
+      "name": "上游未使用捕获变量时创建失败",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"变量 ${id} 在本服务中定义，但上游没有使用；如仅用于匹配，请开启“仅匹配变量”\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R03",
+      "category": "规则 CRUD 与校验",
+      "name": "上游 GET 配置 Body 时创建失败",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"上游为 GET，不能发送 Body（当前模式 text）；GET/HEAD 请求没有请求体\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R04",
+      "category": "规则",
+      "name": "创建规则：验收 · 变量映射 GET→POST",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"0ec2e5c25f92099a16bad430\",\"name\":\"验收 · 变量映射 GET→POST\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/basic/{id}\",\"target_url\":\"http://builtin.mock/echo\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T1…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R05",
+      "category": "规则 CRUD 与校验",
+      "name": "校验规则返回变量映射与预览",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"valid\":true,\"variables\":[{\"name\":\"id\",\"sources\":[\"path\"],\"uses\":[\"header:X-Id\"],\"example\":\"42\",\"status\":\"ok\"}],\"sample\":{\"method\":\"GET\",\"url\":\"/redirect/audit/case/basic/42\"},\"upstream\":{\"method\":\"GET\",\"url\":\"http://builtin.mock/json\",\"headers\":{\"X-Id\":\"42\"}},\"summary\":\"1 个变量，1 个已映射，0 个错误\",\"exampl…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R05-assert",
+      "category": "规则 CRUD 与校验",
+      "name": "校验规则返回变量映射与预览（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"valid\": true, \"variables\": [{\"name\": \"id\", \"sources\": [\"path\"], \"uses\": [\"header:X-Id\"], \"example\": \"42\", \"status\": \"ok\"}], \"sample\": {\"method\": \"GET\", \"url\": \"/redirect/audit/case/basic/42\"}, \"upstream\": {\"method\": \"GET\", \"url\": \"http://builtin.mock/json\", \"headers\": {\"X-Id\": \"42\"}}, \"summary\": \"1 个变量，1 个已映射，0 个错误\", \"example\": \"http://builtin.mock/json\", \"vars\": [\"id\"]}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R06",
+      "category": "规则 CRUD 与校验",
+      "name": "校验结果包含示例请求与上游预览",
+      "ok": true,
+      "expected": "示例请求与上游预览存在",
+      "actual": "{\"valid\": true, \"variables\": [{\"name\": \"id\", \"sources\": [\"path\"], \"uses\": [\"header:X-Id\"], \"example\": \"42\", \"status\": \"ok\"}], \"sample\": {\"method\": \"GET\", \"url\": \"/redirect/audit/case/basic/42\"}, \"upstream\": {\"method\": \"GET\", \"url\": \"http://builtin.mock/json\", \"headers\": {\"X-Id\": \"42\"}}, \"summary\": \"1 个变量，1 个已映射，0 个错误\", \"example\": \"http://builtin.mock/json\", \"vars\": [\"id\"]}",
+      "note": "示例值 id=42 是否生效取决于 examples；未传 examples 时可能使用占位值",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R07",
+      "category": "规则 CRUD 与校验",
+      "name": "校验未选分组返回 valid=false",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"error\":\"请先选择规则分组，规则入口统一为 /redirect/{分组}/...\",\"errors\":[\"请先选择规则分组，规则入口统一为 /redirect/{分组}/...\"],\"summary\":\"请先选择规则分组\",\"valid\":false,\"variables\":[]}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R07-assert",
+      "category": "规则 CRUD 与校验",
+      "name": "校验未选分组返回 valid=false（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"error\": \"请先选择规则分组，规则入口统一为 /redirect/{分组}/...\", \"errors\": [\"请先选择规则分组，规则入口统一为 /redirect/{分组}/...\"], \"summary\": \"请先选择规则分组\", \"valid\": false, \"variables\": []}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R08",
+      "category": "规则 CRUD 与校验",
+      "name": "校验变量不匹配返回错误列表",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"valid\":false,\"errors\":[\"变量 ${id} 在本服务中定义，但上游没有使用；如仅用于匹配，请开启“仅匹配变量”\"],\"variables\":[{\"name\":\"id\",\"sources\":[\"path\"],\"uses\":[],\"example\":\"id\",\"status\":\"error\",\"message\":\"本服务中定义，但上游没有使用\"}],\"summary\":\"1 个变量，0 个已映射，1 个错误\",\"vars\":[\"id\"]}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R08-assert",
+      "category": "规则 CRUD 与校验",
+      "name": "校验变量不匹配返回错误列表（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"valid\": false, \"errors\": [\"变量 ${id} 在本服务中定义，但上游没有使用；如仅用于匹配，请开启“仅匹配变量”\"], \"variables\": [{\"name\": \"id\", \"sources\": [\"path\"], \"uses\": [], \"example\": \"id\", \"status\": \"error\", \"message\": \"本服务中定义，但上游没有使用\"}], \"summary\": \"1 个变量，0 个已映射，1 个错误\", \"vars\": [\"id\"]}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R09",
+      "category": "规则 CRUD 与校验",
+      "name": "规则列表包含新规则并回填校验状态",
+      "ok": true,
+      "expected": "basic 规则 valid=true",
+      "actual": "valid=True errors=0",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R10",
+      "category": "规则 CRUD 与校验",
+      "name": "更新规则",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"id\":\"0ec2e5c25f92099a16bad430\",\"name\":\"验收 · 变量映射 GET→POST（已更新）\",\"enabled\":true,\"priority\":201,\"methods\":[\"GET\"],\"local_path\":\"/case/basic/{id}\",\"target_url\":\"http://builtin.mock/echo\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R10-assert",
+      "category": "规则 CRUD 与校验",
+      "name": "更新规则（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"id\": \"0ec2e5c25f92099a16bad430\", \"name\": \"验收 · 变量映射 GET→POST（已更新）\", \"enabled\": true, \"priority\": 201, \"methods\": [\"GET\"], \"local_path\": \"/case/basic/{id}\", \"target_url\": \"http://builtin.mock/echo\", \"query_mode\": \"template\", \"cache_enabled\": false, \"cache_ttl\": 0, \"cache_status\": [], \"key_parts\": [], \"created_at\": \"2026-10-31T12:39:55.4266931Z\", \"updated_at\": \"2026-10-31T12:39:55.4336998Z\", \"group_id\": \"8965c0346ebaa42b9b125f3d\", \"mode\": \"normal\", \"sse_replay\": \"burst\", \"group_name\": \"验收分组（已更新）\", \"group_slug\": \"audit\", \"spec_version\": 2, \"mock\": {\"method\": \"GET\", \"path\": \"/case/basic/${id}\", \"body\": {\"mode\": \"none\"}}, \"upstream\": {\"method\": \"POST\", \"base_url\": \"http://builtin.mock\", \"path\":",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R11",
+      "category": "规则 CRUD 与校验",
+      "name": "更新不存在规则返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"规则不存在\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R12",
+      "category": "规则 CRUD 与校验",
+      "name": "删除内置规则返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"内置测试样例不允许删除，可在规则编辑器中停用\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R13",
+      "category": "规则 CRUD 与校验",
+      "name": "默认复制规则（名称追加「副本」）",
+      "ok": true,
+      "expected": "HTTP 201",
+      "actual": "HTTP 201",
+      "note": "{\"id\":\"b7de90ffb343b0a37cf7db00\",\"name\":\"验收 · 变量映射 GET→POST 副本\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/basic/{id}\",\"target_url\":\"http://builtin.mock/echo\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-3…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R13-assert",
+      "category": "规则 CRUD 与校验",
+      "name": "默认复制规则（名称追加「副本」）（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"id\": \"b7de90ffb343b0a37cf7db00\", \"name\": \"验收 · 变量映射 GET→POST 副本\", \"enabled\": true, \"priority\": 200, \"methods\": [\"GET\"], \"local_path\": \"/case/basic/{id}\", \"target_url\": \"http://builtin.mock/echo\", \"query_mode\": \"template\", \"cache_enabled\": false, \"cache_ttl\": 0, \"cache_status\": [], \"key_parts\": [], \"created_at\": \"2026-10-31T12:39:55.4383882Z\", \"updated_at\": \"2026-10-31T12:39:55.4383882Z\", \"group_id\": \"8965c0346ebaa42b9b125f3d\", \"mode\": \"normal\", \"sse_replay\": \"burst\", \"group_name\": \"验收分组（已更新）\", \"group_slug\": \"audit\", \"spec_version\": 2, \"mock\": {\"method\": \"GET\", \"path\": \"/case/basic/${id}\", \"body\": {\"mode\": \"none\"}}, \"upstream\": {\"method\": \"POST\", \"base_url\": \"http://builtin.mock\", \"path\": \"",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R14",
+      "category": "规则 CRUD 与校验",
+      "name": "复制规则不复制缓存统计",
+      "ok": true,
+      "expected": "entry_count=0 builtin 非 true",
+      "actual": "entry_count=0 builtin=None",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R15",
+      "category": "规则 CRUD 与校验",
+      "name": "副本上游 URL 与源规则相同返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"副本上游 URL 不能与源规则相同，请修改后再创建\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R16",
+      "category": "规则 CRUD 与校验",
+      "name": "复制规则并覆盖上游 URL",
+      "ok": true,
+      "expected": "HTTP 201",
+      "actual": "HTTP 201",
+      "note": "{\"id\":\"28b074d36cb3e81d3a924ffa\",\"name\":\"验收 · 改上游副本\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/basic/{id}\",\"target_url\":\"http://builtin.mock/text\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:39:55.…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R16-assert",
+      "category": "规则 CRUD 与校验",
+      "name": "复制规则并覆盖上游 URL（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"id\": \"28b074d36cb3e81d3a924ffa\", \"name\": \"验收 · 改上游副本\", \"enabled\": true, \"priority\": 200, \"methods\": [\"GET\"], \"local_path\": \"/case/basic/{id}\", \"target_url\": \"http://builtin.mock/text\", \"query_mode\": \"template\", \"cache_enabled\": false, \"cache_ttl\": 0, \"cache_status\": [], \"key_parts\": [], \"created_at\": \"2026-10-31T12:39:55.4399536Z\", \"updated_at\": \"2026-10-31T12:39:55.4399536Z\", \"group_id\": \"8965c0346ebaa42b9b125f3d\", \"mode\": \"normal\", \"sse_replay\": \"burst\", \"group_name\": \"验收分组（已更新）\", \"group_slug\": \"audit\", \"spec_version\": 2, \"mock\": {\"method\": \"GET\", \"path\": \"/case/basic/${id}\", \"body\": {\"mode\": \"none\"}}, \"upstream\": {\"method\": \"POST\", \"base_url\": \"http://builtin.mock\", \"path\": \"/text\", \"he",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R17",
+      "category": "规则 CRUD 与校验",
+      "name": "副本上游 URL 已覆盖",
+      "ok": true,
+      "expected": "target_url 包含 builtin.mock/text",
+      "actual": "http://builtin.mock/text",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R18",
+      "category": "规则 CRUD 与校验",
+      "name": "删除普通规则",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"ok\":true}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R19",
+      "category": "规则 CRUD 与校验",
+      "name": "删除不存在规则返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"规则不存在\"}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R20",
+      "category": "规则 CRUD 与校验",
+      "name": "内置规则允许停用",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"id\":\"4b95bb2a0433b9966e9eeddd\",\"name\":\"内置 · JSON 缓存（GET /json）\",\"enabled\":false,\"priority\":10,\"methods\":[\"GET\"],\"local_path\":\"/json\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":300,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:39:…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "R21",
+      "category": "规则 CRUD 与校验",
+      "name": "内置规则重新启用",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"id\":\"4b95bb2a0433b9966e9eeddd\",\"name\":\"内置 · JSON 缓存（GET /json）\",\"enabled\":true,\"priority\":10,\"methods\":[\"GET\"],\"local_path\":\"/json\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":300,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:39:5…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P01",
+      "category": "内置代理接口",
+      "name": "内置 JSON 首次请求 MISS",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"generated_at\": \"2026-10-31T12:39:55.4467678Z\",\n  \"message\": \"hello from builtin.mock\",\n  \"method\": \"GET\",\n  \"nonce\": \"18e39da1eee370b8\",\n  \"path\": \"/json\",\n  \"query\": {}\n}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P01-assert",
+      "category": "内置代理接口",
+      "name": "内置 JSON 首次请求 MISS（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"generated_at\": \"2026-10-31T12:39:55.4467678Z\", \"message\": \"hello from builtin.mock\", \"method\": \"GET\", \"nonce\": \"18e39da1eee370b8\", \"path\": \"/json\", \"query\": {}}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P02",
+      "category": "内置代理接口",
+      "name": "首次请求返回 X-Cache: MISS 与缓存 Key",
+      "ok": true,
+      "expected": "X-Cache=MISS, 64 位 Key",
+      "actual": "X-Cache=MISS key=43488585db63279b…",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P03",
+      "category": "内置代理接口",
+      "name": "内置 JSON 第二次请求 HIT",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"generated_at\": \"2026-10-31T12:39:55.4467678Z\",\n  \"message\": \"hello from builtin.mock\",\n  \"method\": \"GET\",\n  \"nonce\": \"18e39da1eee370b8\",\n  \"path\": \"/json\",\n  \"query\": {}\n}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P04",
+      "category": "内置代理接口",
+      "name": "HIT 返回同一 nonce 与同一 Key",
+      "ok": true,
+      "expected": "nonce 与 Key 均相同",
+      "actual": "nonce_same=True cache=HIT",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P05",
+      "category": "内置代理接口",
+      "name": "GET 回显 Query 与 Header",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"body\": \"\",\n  \"body_bytes\": 0,\n  \"content_type\": \"\",\n  \"headers\": {\n    \"Accept\": \"*/*\",\n    \"Authorization\": \"\\u003credacted\\u003e\",\n    \"User-Agent\": \"python-requests/2.34.2\",\n    \"X-Custom\": \"abc\",\n    \"X-Forwarded-For\": \"127.0.0.1\"\n  },\n  \"method\": \"GET\",\n  \"path\": \"/echo\",\n  \"query\": {\n    …",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P05-assert",
+      "category": "内置代理接口",
+      "name": "GET 回显 Query 与 Header（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"\", \"body_bytes\": 0, \"content_type\": \"\", \"headers\": {\"Accept\": \"*/*\", \"Authorization\": \"<redacted>\", \"User-Agent\": \"python-requests/2.34.2\", \"X-Custom\": \"abc\", \"X-Forwarded-For\": \"127.0.0.1\"}, \"method\": \"GET\", \"path\": \"/echo\", \"query\": {\"foo\": [\"bar\"]}, \"received_at\": \"2026-10-31T12:39:55.4491629Z\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P06",
+      "category": "内置代理接口",
+      "name": "回显时敏感 Header 被打码",
+      "ok": true,
+      "expected": "Authorization=<redacted>",
+      "actual": "<redacted>",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P07",
+      "category": "内置代理接口",
+      "name": "自定义 Header 正常透传",
+      "ok": true,
+      "expected": "X-Custom=abc",
+      "actual": "abc",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P08",
+      "category": "内置代理接口",
+      "name": "POST 回显请求体与 body_json",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"body\": \"{\\\"hello\\\": \\\"world\\\", \\\"n\\\": 1}\",\n  \"body_bytes\": 26,\n  \"body_json\": {\n    \"hello\": \"world\",\n    \"n\": 1\n  },\n  \"content_type\": \"application/json\",\n  \"headers\": {\n    \"Accept\": \"*/*\",\n    \"Content-Type\": \"application/json\",\n    \"User-Agent\": \"python-requests/2.34.2\",\n    \"X-Forwarded-Fo…",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P08-assert",
+      "category": "内置代理接口",
+      "name": "POST 回显请求体与 body_json（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"{\\\"hello\\\": \\\"world\\\", \\\"n\\\": 1}\", \"body_bytes\": 26, \"body_json\": {\"hello\": \"world\", \"n\": 1}, \"content_type\": \"application/json\", \"headers\": {\"Accept\": \"*/*\", \"Content-Type\": \"application/json\", \"User-Agent\": \"python-requests/2.34.2\", \"X-Forwarded-For\": \"127.0.0.1\"}, \"method\": \"POST\", \"path\": \"/echo\", \"query\": {}, \"received_at\": \"2026-10-31T12:39:55.4503579Z\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P09",
+      "category": "内置代理接口",
+      "name": "路径变量状态码 /status/404 返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\n  \"reason\": \"Not Found\",\n  \"status\": 404\n}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P09-assert",
+      "category": "内置代理接口",
+      "name": "路径变量状态码 /status/404 返回 404（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"reason\": \"Not Found\", \"status\": 404}",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P10",
+      "category": "内置代理接口",
+      "name": "404 状态按 cache_status 缓存",
+      "ok": true,
+      "expected": "X-Cache=MISS",
+      "actual": "MISS",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P11",
+      "category": "内置代理接口",
+      "name": "404 第二次请求 HIT",
+      "ok": true,
+      "expected": "404 + HIT",
+      "actual": "404 HIT",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P12",
+      "category": "内置代理接口",
+      "name": "未配置缓存的状态码返回 500",
+      "ok": true,
+      "expected": "HTTP 500",
+      "actual": "HTTP 500",
+      "note": "{\n  \"reason\": \"Internal Server Error\",\n  \"status\": 500\n}\n",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P13",
+      "category": "内置代理接口",
+      "name": "500 不写入缓存（第二次仍 MISS）",
+      "ok": true,
+      "expected": "X-Cache=MISS",
+      "actual": "MISS",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P14",
+      "category": "内置代理接口",
+      "name": "500 第二次仍未命中缓存",
+      "ok": true,
+      "expected": "500 + MISS",
+      "actual": "500 MISS",
+      "note": "",
+      "at": "2026-10-31T12:39:55+00:00"
+    },
+    {
+      "id": "P15",
+      "category": "内置代理接口",
+      "name": "慢响应 /delay 约 800ms",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"delayed_ms\": 800,\n  \"finished_at\": \"2026-10-31T12:39:56.2576821Z\",\n  \"request_path\": \"/delay\"\n}\n",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P15-assert",
+      "category": "内置代理接口",
+      "name": "慢响应 /delay 约 800ms（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"delayed_ms\": 800, \"finished_at\": \"2026-10-31T12:39:56.2576821Z\", \"request_path\": \"/delay\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P16",
+      "category": "内置代理接口",
+      "name": "慢响应耗时 ≥ 700ms 且不缓存",
+      "ok": true,
+      "expected": "≥700ms + BYPASS",
+      "actual": "802ms BYPASS",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P17",
+      "category": "内置代理接口",
+      "name": "二进制响应内容为 0..255 共 256 字节",
+      "ok": true,
+      "expected": "256 字节 0x00..0xFF",
+      "actual": "status=200 len=256",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P18",
+      "category": "内置代理接口",
+      "name": "二进制响应保留 Content-Disposition",
+      "ok": true,
+      "expected": "attachment; filename=builtin.bin",
+      "actual": "attachment; filename=\"builtin.bin\"",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P19",
+      "category": "内置代理接口",
+      "name": "二进制第二次 HIT 且内容一致",
+      "ok": true,
+      "expected": "HIT + 256 字节",
+      "actual": "HIT len=256",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P20",
+      "category": "内置代理接口",
+      "name": "上游 500 返回配置的默认响应（HTTP 200）",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"source\":\"fallback\",\"message\":\"上游返回 500，已使用默认响应兜底\"}",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P20-assert",
+      "category": "内置代理接口",
+      "name": "上游 500 返回配置的默认响应（HTTP 200）（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"source\": \"fallback\", \"message\": \"上游返回 500，已使用默认响应兜底\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P21",
+      "category": "内置代理接口",
+      "name": "默认响应标记 X-Cache: FALLBACK",
+      "ok": true,
+      "expected": "FALLBACK",
+      "actual": "FALLBACK",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P22",
+      "category": "内置代理接口",
+      "name": "拦截未命中返回默认响应",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"source\":\"fallback\",\"message\":\"拦截模式未命中缓存时的默认响应\"}",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P22-assert",
+      "category": "内置代理接口",
+      "name": "拦截未命中返回默认响应（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"source\": \"fallback\", \"message\": \"拦截模式未命中缓存时的默认响应\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P23",
+      "category": "内置代理接口",
+      "name": "拦截未命中标记 FALLBACK",
+      "ok": true,
+      "expected": "FALLBACK",
+      "actual": "FALLBACK",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P24",
+      "category": "内置代理接口",
+      "name": "内置拦截规则临时切正常模式",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"id\":\"71f173c99915a37334b93548\",\"name\":\"内置 · 拦截模式（GET /intercept）\",\"enabled\":true,\"priority\":17,\"methods\":[\"GET\"],\"local_path\":\"/intercept\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":600,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T…",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P25",
+      "category": "内置代理接口",
+      "name": "正常模式回源并写入拦截规则缓存",
+      "ok": true,
+      "expected": "200 + MISS",
+      "actual": "200 MISS",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P26",
+      "category": "内置代理接口",
+      "name": "切回拦截模式后命中缓存",
+      "ok": true,
+      "expected": "200 + HIT",
+      "actual": "200 HIT",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P27",
+      "category": "内置代理接口",
+      "name": "无规则匹配返回 404 PASS",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"no rule matched\",\"path\":\"/redirect/mock/not-found-path\"}\n",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P27-assert",
+      "category": "内置代理接口",
+      "name": "无规则匹配返回 404 PASS（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"error\": \"no rule matched\", \"path\": \"/redirect/mock/not-found-path\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "P28",
+      "category": "内置代理接口",
+      "name": "未匹配标记 X-Cache: PASS",
+      "ok": true,
+      "expected": "PASS",
+      "actual": "PASS",
+      "note": "",
+      "at": "2026-10-31T12:39:56+00:00"
+    },
+    {
+      "id": "E01",
+      "category": "SSE",
+      "name": "首次 SSE 录制返回 5 个事件",
+      "ok": true,
+      "expected": "5 events",
+      "actual": "status=200 events=5",
+      "note": "",
+      "at": "2026-10-31T12:39:57+00:00"
+    },
+    {
+      "id": "E02",
+      "category": "SSE",
+      "name": "首次 SSE 标记 RECORD 并写入缓存",
+      "ok": true,
+      "expected": "X-SSE-Cache=RECORD + Key",
+      "actual": "RECORD key=65eb23ffe82e",
+      "note": "",
+      "at": "2026-10-31T12:39:57+00:00"
+    },
+    {
+      "id": "E03",
+      "category": "SSE",
+      "name": "首次 SSE 按 300ms 间隔推送（约 1.2s）",
+      "ok": true,
+      "expected": "≥1000ms",
+      "actual": "1202ms",
+      "note": "",
+      "at": "2026-10-31T12:39:57+00:00"
+    },
+    {
+      "id": "E04",
+      "category": "SSE",
+      "name": "第二次 SSE 回放内容与首次一致",
+      "ok": true,
+      "expected": "内容完全一致",
+      "actual": "len first=569 second=569",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "E05",
+      "category": "SSE",
+      "name": "第二次 SSE 标记 REPLAY + HIT",
+      "ok": true,
+      "expected": "REPLAY + HIT",
+      "actual": "REPLAY HIT",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "E06",
+      "category": "SSE",
+      "name": "interval 回放保持约 1.2s 间隔",
+      "ok": true,
+      "expected": "≥1000ms",
+      "actual": "1203ms",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "E07",
+      "category": "SSE",
+      "name": "PUT /entries/{hash}/sse 覆盖事件",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"body\":\"event: audit\\ndata: {\\\"seq\\\":1,\\\"text\\\":\\\"edited\\\"}\\n\\nevent: audit\\ndata: {\\\"seq\\\":2,\\\"text\\\":\\\"edited\\\"}\\n\\n\",\"body_binary\":false,\"body_size\":92,\"body_truncated\":false,\"content_type\":\"text/event-stream; charset=utf-8\",\"created_at\":\"2026-10-31T12:39:57.4723282Z\",\"expires_at\":\"\",\"hits\":1,\"k…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "E07-assert",
+      "category": "SSE",
+      "name": "PUT /entries/{hash}/sse 覆盖事件（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"event: audit\\ndata: {\\\"seq\\\":1,\\\"text\\\":\\\"edited\\\"}\\n\\nevent: audit\\ndata: {\\\"seq\\\":2,\\\"text\\\":\\\"edited\\\"}\\n\\n\", \"body_binary\": false, \"body_size\": 92, \"body_truncated\": false, \"content_type\": \"text/event-stream; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:57.4723282Z\", \"expires_at\": \"\", \"hits\": 1, \"key_display\": \"method=GET | target_url=http://builtin.mock/sse?count=5&delay=300\", \"key_hash\": \"65eb23ffe82e8dbbde8789665d49431d13b41e98508161b1fce2852ec2204de8\", \"method\": \"GET\", \"priority\": 0, \"req_body\": \"\", \"req_body_binary\": false, \"req_body_size\": 0, \"req_body_truncated\": false, \"req_headers\": {\"Accept\": [\"*/*\"], \"Accept-Encoding\": [\"gzip, deflate\"], \"User-Agent\": [\"python-req",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "E08",
+      "category": "SSE",
+      "name": "编辑后回放使用新事件",
+      "ok": true,
+      "expected": "包含 event: audit / edited",
+      "actual": "event: audit\\ndata: {\"seq\":1,\"text\":\"edited\"}\\n\\nevent: audit\\ndata: {\"seq\":2,\"text\":\"edited\"}\\n\\n",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "E09",
+      "category": "SSE",
+      "name": "SSE 编辑空事件列表返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"至少需要一个事件块\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "E10",
+      "category": "SSE",
+      "name": "非 SSE 条目按事件编辑返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"该缓存不是 SSE（Content-Type 不是 text/event-stream），不能按事件编辑\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "E11",
+      "category": "SSE",
+      "name": "编辑不存在 SSE 条目返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"缓存不存在\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C01",
+      "category": "缓存管理",
+      "name": "缓存列表",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"items\":[{\"key_hash\":\"65eb23ffe82e8dbbde8789665d49431d13b41e98508161b1fce2852ec2204de8\",\"rule_id\":\"9c006fb64a03feda75fa2772\",\"rule_name\":\"内置 · SSE 流（GET /sse）\",\"method\":\"GET\",\"key_display\":\"method=GET | target_url=http://builtin.mock/sse?count=5\\u0026delay=300\",\"target_url\":\"http://builtin.mock/sse…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C01-assert",
+      "category": "缓存管理",
+      "name": "缓存列表（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"items\": [{\"key_hash\": \"65eb23ffe82e8dbbde8789665d49431d13b41e98508161b1fce2852ec2204de8\", \"rule_id\": \"9c006fb64a03feda75fa2772\", \"rule_name\": \"内置 · SSE 流（GET /sse）\", \"method\": \"GET\", \"key_display\": \"method=GET | target_url=http://builtin.mock/sse?count=5&delay=300\", \"target_url\": \"http://builtin.mock/sse?count=5&delay=300\", \"status\": 200, \"content_type\": \"text/event-stream; charset=utf-8\", \"body_size\": 92, \"req_body_size\": 0, \"created_at\": \"2026-10-31T12:39:57.4723282Z\", \"expires_at\": \"\", \"hits\": 2, \"priority\": 0, \"variant_count\": 0}, {\"key_hash\": \"099db1c7004a665ee4c82040913f969bcffbabed7b6a0a0de2e9e2e5a77575b0\", \"rule_id\": \"71f173c99915a37334b93548\", \"rule_name\": \"内置 · 拦截模式（GET /intercep",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C02",
+      "category": "缓存管理",
+      "name": "列表包含已缓存的 JSON 条目",
+      "ok": true,
+      "expected": "包含 json hash",
+      "actual": "total=5",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C03",
+      "category": "缓存管理",
+      "name": "缓存分页 limit=1",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"items\":[{\"key_hash\":\"65eb23ffe82e8dbbde8789665d49431d13b41e98508161b1fce2852ec2204de8\",\"rule_id\":\"9c006fb64a03feda75fa2772\",\"rule_name\":\"内置 · SSE 流（GET /sse）\",\"method\":\"GET\",\"key_display\":\"method=GET | target_url=http://builtin.mock/sse?count=5\\u0026delay=300\",\"target_url\":\"http://builtin.mock/sse…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C03-assert",
+      "category": "缓存管理",
+      "name": "缓存分页 limit=1（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"items\": [{\"key_hash\": \"65eb23ffe82e8dbbde8789665d49431d13b41e98508161b1fce2852ec2204de8\", \"rule_id\": \"9c006fb64a03feda75fa2772\", \"rule_name\": \"内置 · SSE 流（GET /sse）\", \"method\": \"GET\", \"key_display\": \"method=GET | target_url=http://builtin.mock/sse?count=5&delay=300\", \"target_url\": \"http://builtin.mock/sse?count=5&delay=300\", \"status\": 200, \"content_type\": \"text/event-stream; charset=utf-8\", \"body_size\": 92, \"req_body_size\": 0, \"created_at\": \"2026-10-31T12:39:57.4723282Z\", \"expires_at\": \"\", \"hits\": 2, \"priority\": 0, \"variant_count\": 0}], \"total\": 5}",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C04",
+      "category": "缓存管理",
+      "name": "按 Key 前缀搜索缓存",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"items\":[{\"key_hash\":\"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\",\"rule_id\":\"4b95bb2a0433b9966e9eeddd\",\"rule_name\":\"内置 · JSON 缓存（GET /json）\",\"method\":\"GET\",\"key_display\":\"method=GET | target_url=http://builtin.mock/json\",\"target_url\":\"http://builtin.mock/json\",\"status\":200,\"co…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C04-assert",
+      "category": "缓存管理",
+      "name": "按 Key 前缀搜索缓存（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"items\": [{\"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\", \"rule_id\": \"4b95bb2a0433b9966e9eeddd\", \"rule_name\": \"内置 · JSON 缓存（GET /json）\", \"method\": \"GET\", \"key_display\": \"method=GET | target_url=http://builtin.mock/json\", \"target_url\": \"http://builtin.mock/json\", \"status\": 200, \"content_type\": \"application/json; charset=utf-8\", \"body_size\": 177, \"req_body_size\": 0, \"created_at\": \"2026-10-31T12:39:55.4467678Z\", \"expires_at\": \"2026-10-31T12:44:55.4467678Z\", \"hits\": 1, \"priority\": 0, \"variant_count\": 0}], \"total\": 1}",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C05",
+      "category": "缓存管理",
+      "name": "GET 原始响应体",
+      "ok": true,
+      "expected": "200 + 原始 JSON",
+      "actual": "200 len=177",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C06",
+      "category": "缓存管理",
+      "name": "缓存详情包含变量、Headers、Body",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"body\":\"{\\n  \\\"generated_at\\\": \\\"2026-10-31T12:39:55.4467678Z\\\",\\n  \\\"message\\\": \\\"hello from builtin.mock\\\",\\n  \\\"method\\\": \\\"GET\\\",\\n  \\\"nonce\\\": \\\"18e39da1eee370b8\\\",\\n  \\\"path\\\": \\\"/json\\\",\\n  \\\"query\\\": {}\\n}\\n\",\"body_binary\":false,\"body_size\":177,\"body_truncated\":false,\"content_type\":\"applica…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C06-assert",
+      "category": "缓存管理",
+      "name": "缓存详情包含变量、Headers、Body（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"{\\n  \\\"generated_at\\\": \\\"2026-10-31T12:39:55.4467678Z\\\",\\n  \\\"message\\\": \\\"hello from builtin.mock\\\",\\n  \\\"method\\\": \\\"GET\\\",\\n  \\\"nonce\\\": \\\"18e39da1eee370b8\\\",\\n  \\\"path\\\": \\\"/json\\\",\\n  \\\"query\\\": {}\\n}\\n\", \"body_binary\": false, \"body_size\": 177, \"body_truncated\": false, \"content_type\": \"application/json; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:55.4467678Z\", \"expires_at\": \"2026-10-31T12:44:55.4467678Z\", \"hits\": 1, \"key_display\": \"method=GET | target_url=http://builtin.mock/json\", \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\", \"method\": \"GET\", \"priority\": 0, \"req_body\": \"\", \"req_body_binary\": false, \"req_body_size\": 0, \"req_body_truncated\"",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C07",
+      "category": "缓存管理",
+      "name": "缓存详情不存在返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"缓存不存在\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C08",
+      "category": "缓存管理",
+      "name": "缓存原始体不存在返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"缓存不存在\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C09",
+      "category": "缓存管理",
+      "name": "修改缓存源本内容",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"body\":\"edited-by-audit\",\"body_binary\":false,\"body_size\":15,\"body_truncated\":false,\"content_type\":\"text/plain; charset=utf-8\",\"created_at\":\"2026-10-31T12:39:55.4467678Z\",\"expires_at\":\"2026-10-31T12:44:55.4467678Z\",\"hits\":1,\"key_display\":\"method=GET | target_url=http://builtin.mock/json\",\"key_hash\":…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C09-assert",
+      "category": "缓存管理",
+      "name": "修改缓存源本内容（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"edited-by-audit\", \"body_binary\": false, \"body_size\": 15, \"body_truncated\": false, \"content_type\": \"text/plain; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:55.4467678Z\", \"expires_at\": \"2026-10-31T12:44:55.4467678Z\", \"hits\": 1, \"key_display\": \"method=GET | target_url=http://builtin.mock/json\", \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\", \"method\": \"GET\", \"priority\": 0, \"req_body\": \"\", \"req_body_binary\": false, \"req_body_size\": 0, \"req_body_truncated\": false, \"req_headers\": {\"Accept\": [\"*/*\"], \"Accept-Encoding\": [\"gzip, deflate\"], \"User-Agent\": [\"python-requests/2.34.2\"]}, \"resp_headers\": {\"Cache-Control\": [\"no-store\"], \"Content-Type\": [\"text/pla",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C10",
+      "category": "缓存管理",
+      "name": "修改后代理回放使用新内容",
+      "ok": true,
+      "expected": "201 + edited-by-audit",
+      "actual": "201 edited-by-audit",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C11",
+      "category": "缓存管理",
+      "name": "非法状态码返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"状态码必须在 100-599 之间\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C12",
+      "category": "缓存管理",
+      "name": "body 与 body_base64 互斥返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"body 与 body_base64 不能同时提供\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C13",
+      "category": "缓存管理",
+      "name": "非法 Base64 返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"body_base64 不是有效的 Base64\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C14",
+      "category": "缓存管理",
+      "name": "还原缓存内容",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"body\":\"{\\n  \\\"generated_at\\\": \\\"2026-10-31T12:39:55.4467678Z\\\",\\n  \\\"message\\\": \\\"hello from builtin.mock\\\",\\n  \\\"method\\\": \\\"GET\\\",\\n  \\\"nonce\\\": \\\"18e39da1eee370b8\\\",\\n  \\\"path\\\": \\\"/json\\\",\\n  \\\"query\\\": {}\\n}\\n\",\"body_binary\":false,\"body_size\":177,\"body_truncated\":false,\"content_type\":\"applica…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C15",
+      "category": "缓存管理",
+      "name": "创建缓存副本",
+      "ok": true,
+      "expected": "HTTP 201",
+      "actual": "HTTP 201",
+      "note": "{\"body\":\"{\\n  \\\"generated_at\\\": \\\"2026-10-31T12:39:55.4467678Z\\\",\\n  \\\"message\\\": \\\"hello from builtin.mock\\\",\\n  \\\"method\\\": \\\"GET\\\",\\n  \\\"nonce\\\": \\\"18e39da1eee370b8\\\",\\n  \\\"path\\\": \\\"/json\\\",\\n  \\\"query\\\": {}\\n}\\n\",\"body_binary\":false,\"body_size\":177,\"body_truncated\":false,\"content_type\":\"applica…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C15-assert",
+      "category": "缓存管理",
+      "name": "创建缓存副本（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"{\\n  \\\"generated_at\\\": \\\"2026-10-31T12:39:55.4467678Z\\\",\\n  \\\"message\\\": \\\"hello from builtin.mock\\\",\\n  \\\"method\\\": \\\"GET\\\",\\n  \\\"nonce\\\": \\\"18e39da1eee370b8\\\",\\n  \\\"path\\\": \\\"/json\\\",\\n  \\\"query\\\": {}\\n}\\n\", \"body_binary\": false, \"body_size\": 177, \"body_truncated\": false, \"content_type\": \"application/json; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:58.7395859Z\", \"id\": \"2801d55bb513b112184feb7f\", \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\", \"name\": \"验收副本\", \"priority\": -1, \"resp_headers\": {\"Cache-Control\": [\"no-store\"], \"Content-Type\": [\"application/json; charset=utf-8\"], \"X-Builtin\": [\"1\"]}, \"sse_delays\": null, \"status\": 200, \"updated_at\": \"",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C16",
+      "category": "缓存管理",
+      "name": "版本列表包含源本与副本",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"active_id\":\"original\",\"items\":[{\"active\":false,\"body_size\":177,\"content_type\":\"application/json; charset=utf-8\",\"created_at\":\"2026-10-31T12:39:58.7395859Z\",\"id\":\"2801d55bb513b112184feb7f\",\"name\":\"验收副本\",\"priority\":-1,\"sse_events\":0,\"status\":200,\"updated_at\":\"2026-10-31T12:39:58.7395859Z\"}],\"key_has…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C16-assert",
+      "category": "缓存管理",
+      "name": "版本列表包含源本与副本（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"active_id\": \"original\", \"items\": [{\"active\": false, \"body_size\": 177, \"content_type\": \"application/json; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:58.7395859Z\", \"id\": \"2801d55bb513b112184feb7f\", \"name\": \"验收副本\", \"priority\": -1, \"sse_events\": 0, \"status\": 200, \"updated_at\": \"2026-10-31T12:39:58.7395859Z\"}], \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\", \"original\": {\"active\": true, \"body_size\": 177, \"content_type\": \"application/json; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:55.4467678Z\", \"id\": \"original\", \"name\": \"源本\", \"priority\": 0, \"sse_events\": 0, \"status\": 200, \"updated_at\": \"2026-10-31T12:39:55.4467678Z\"}}",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C17",
+      "category": "缓存管理",
+      "name": "副本详情",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"active\":false,\"body\":\"{\\n  \\\"generated_at\\\": \\\"2026-10-31T12:39:55.4467678Z\\\",\\n  \\\"message\\\": \\\"hello from builtin.mock\\\",\\n  \\\"method\\\": \\\"GET\\\",\\n  \\\"nonce\\\": \\\"18e39da1eee370b8\\\",\\n  \\\"path\\\": \\\"/json\\\",\\n  \\\"query\\\": {}\\n}\\n\",\"body_binary\":false,\"body_size\":177,\"body_truncated\":false,\"content…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C17-assert",
+      "category": "缓存管理",
+      "name": "副本详情（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"active\": false, \"body\": \"{\\n  \\\"generated_at\\\": \\\"2026-10-31T12:39:55.4467678Z\\\",\\n  \\\"message\\\": \\\"hello from builtin.mock\\\",\\n  \\\"method\\\": \\\"GET\\\",\\n  \\\"nonce\\\": \\\"18e39da1eee370b8\\\",\\n  \\\"path\\\": \\\"/json\\\",\\n  \\\"query\\\": {}\\n}\\n\", \"body_binary\": false, \"body_size\": 177, \"body_truncated\": false, \"content_type\": \"application/json; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:58.7395859Z\", \"id\": \"2801d55bb513b112184feb7f\", \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\", \"name\": \"验收副本\", \"priority\": -1, \"resp_headers\": {\"Cache-Control\": [\"no-store\"], \"Content-Type\": [\"application/json; charset=utf-8\"], \"X-Builtin\": [\"1\"]}, \"sse_delays\": null, \"status\": 200",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C18",
+      "category": "缓存管理",
+      "name": "副本详情不存在返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"副本不存在\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C19",
+      "category": "缓存管理",
+      "name": "修改副本内容",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"body\":\"{\\\"teapot\\\":true}\",\"body_binary\":false,\"body_size\":15,\"body_truncated\":false,\"content_type\":\"application/json\",\"created_at\":\"2026-10-31T12:39:58.7395859Z\",\"id\":\"2801d55bb513b112184feb7f\",\"key_hash\":\"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\",\"name\":\"验收副本（已改）\",\"priorit…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C19-assert",
+      "category": "缓存管理",
+      "name": "修改副本内容（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"{\\\"teapot\\\":true}\", \"body_binary\": false, \"body_size\": 15, \"body_truncated\": false, \"content_type\": \"application/json\", \"created_at\": \"2026-10-31T12:39:58.7395859Z\", \"id\": \"2801d55bb513b112184feb7f\", \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\", \"name\": \"验收副本（已改）\", \"priority\": -1, \"resp_headers\": {\"Cache-Control\": [\"no-store\"], \"Content-Type\": [\"application/json\"], \"X-Builtin\": [\"1\"]}, \"sse_delays\": null, \"status\": 418, \"updated_at\": \"2026-10-31T12:39:58.7421791Z\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C20",
+      "category": "缓存管理",
+      "name": "副本排序到首位",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"active_id\":\"2801d55bb513b112184feb7f\",\"items\":[{\"active\":true,\"body_size\":15,\"content_type\":\"application/json\",\"created_at\":\"2026-10-31T12:39:58.7395859Z\",\"id\":\"2801d55bb513b112184feb7f\",\"name\":\"验收副本（已改）\",\"priority\":1,\"sse_events\":0,\"status\":418,\"updated_at\":\"2026-10-31T12:39:58.7427021Z\"}],\"key_h…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C20-assert",
+      "category": "缓存管理",
+      "name": "副本排序到首位（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"active_id\": \"2801d55bb513b112184feb7f\", \"items\": [{\"active\": true, \"body_size\": 15, \"content_type\": \"application/json\", \"created_at\": \"2026-10-31T12:39:58.7395859Z\", \"id\": \"2801d55bb513b112184feb7f\", \"name\": \"验收副本（已改）\", \"priority\": 1, \"sse_events\": 0, \"status\": 418, \"updated_at\": \"2026-10-31T12:39:58.7427021Z\"}], \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\", \"original\": {\"active\": false, \"body_size\": 177, \"content_type\": \"application/json; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:55.4467678Z\", \"id\": \"original\", \"name\": \"源本\", \"priority\": 0, \"sse_events\": 0, \"status\": 200, \"updated_at\": \"2026-10-31T12:39:55.4467678Z\"}}",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C21",
+      "category": "缓存管理",
+      "name": "代理回放使用生效副本并返回 X-Cache-Variant",
+      "ok": true,
+      "expected": "418 + X-Cache-Variant",
+      "actual": "418 2801d55bb513b112184feb7f",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C22",
+      "category": "缓存管理",
+      "name": "源本排序回首位",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"active_id\":\"original\",\"items\":[{\"active\":false,\"body_size\":15,\"content_type\":\"application/json\",\"created_at\":\"2026-10-31T12:39:58.7395859Z\",\"id\":\"2801d55bb513b112184feb7f\",\"name\":\"验收副本（已改）\",\"priority\":0,\"sse_events\":0,\"status\":418,\"updated_at\":\"2026-10-31T12:39:58.7444698Z\"}],\"key_hash\":\"43488585d…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C22-assert",
+      "category": "缓存管理",
+      "name": "源本排序回首位（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"active_id\": \"original\", \"items\": [{\"active\": false, \"body_size\": 15, \"content_type\": \"application/json\", \"created_at\": \"2026-10-31T12:39:58.7395859Z\", \"id\": \"2801d55bb513b112184feb7f\", \"name\": \"验收副本（已改）\", \"priority\": 0, \"sse_events\": 0, \"status\": 418, \"updated_at\": \"2026-10-31T12:39:58.7444698Z\"}], \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\", \"original\": {\"active\": true, \"body_size\": 177, \"content_type\": \"application/json; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:55.4467678Z\", \"id\": \"original\", \"name\": \"源本\", \"priority\": 1, \"sse_events\": 0, \"status\": 200, \"updated_at\": \"2026-10-31T12:39:55.4467678Z\"}}",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C23",
+      "category": "缓存管理",
+      "name": "源本生效时不返回 X-Cache-Variant",
+      "ok": true,
+      "expected": "200 + 无 variant 头",
+      "actual": "200 <absent>",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C24",
+      "category": "缓存管理",
+      "name": "排序缺少副本 ID 返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"版本顺序必须包含源本与全部副本\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C25",
+      "category": "缓存管理",
+      "name": "删除副本",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"ok\":true}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C26",
+      "category": "缓存管理",
+      "name": "重复删除副本返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"副本不存在\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C27",
+      "category": "缓存管理",
+      "name": "按新变量复制缓存 code=404→200",
+      "ok": true,
+      "expected": "HTTP 201",
+      "actual": "HTTP 201",
+      "note": "{\"body\":\"{\\n  \\\"reason\\\": \\\"Not Found\\\",\\n  \\\"status\\\": 404\\n}\\n\",\"body_binary\":false,\"body_size\":45,\"body_truncated\":false,\"content_type\":\"application/json; charset=utf-8\",\"created_at\":\"2026-10-31T12:39:58.7486599Z\",\"expires_at\":\"2026-10-31T12:44:58.7486599Z\",\"hits\":0,\"key_display\":\"method=GET | va…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C27-assert",
+      "category": "缓存管理",
+      "name": "按新变量复制缓存 code=404→200（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"{\\n  \\\"reason\\\": \\\"Not Found\\\",\\n  \\\"status\\\": 404\\n}\\n\", \"body_binary\": false, \"body_size\": 45, \"body_truncated\": false, \"content_type\": \"application/json; charset=utf-8\", \"created_at\": \"2026-10-31T12:39:58.7486599Z\", \"expires_at\": \"2026-10-31T12:44:58.7486599Z\", \"hits\": 0, \"key_display\": \"method=GET | var:code=200 | target_url=http://builtin.mock/status?code=200\", \"key_hash\": \"6972ff54ac244b3a9ffaeccf90a592db86b86994d1e25ce664968e6fe71be3c2\", \"method\": \"GET\", \"priority\": 0, \"req_body\": \"\", \"req_body_binary\": false, \"req_body_size\": 0, \"req_body_truncated\": false, \"req_headers\": {\"Accept\": [\"*/*\"], \"Accept-Encoding\": [\"gzip, deflate\"], \"User-Agent\": [\"python-requests/2.34.2\"]}, \"r",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C28",
+      "category": "缓存管理",
+      "name": "复制后缓存 Key 已变化且响应内容保留",
+      "ok": true,
+      "expected": "新 Key + body 仍为 404 内容",
+      "actual": "old=e040727269 new=6972ff54ac body={\n  \"reason\": \"Not Found\",\n  \"status\": 404\n}\n",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C29",
+      "category": "缓存管理",
+      "name": "新变量缓存详情可读取",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"body\":\"{\\n  \\\"reason\\\": \\\"Not Found\\\",\\n  \\\"status\\\": 404\\n}\\n\",\"body_binary\":false,\"body_size\":45,\"body_truncated\":false,\"content_type\":\"application/json; charset=utf-8\",\"created_at\":\"2026-10-31T12:39:58.7486599Z\",\"expires_at\":\"2026-10-31T12:44:58.7486599Z\",\"hits\":0,\"key_display\":\"method=GET | va…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C30",
+      "category": "缓存管理",
+      "name": "新 Key 可被真实请求命中（回放的是复制的 404 内容）",
+      "ok": true,
+      "expected": "404 + HIT（复制不改变状态码）",
+      "actual": "404 HIT",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C31",
+      "category": "缓存管理",
+      "name": "变量未变化时复制返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"变量值没有变化，新 Key 与原缓存相同\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C32",
+      "category": "缓存管理",
+      "name": "复制时未知变量返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"未知变量 unknown\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C33",
+      "category": "缓存管理",
+      "name": "复制不存在缓存返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"缓存不存在\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C34",
+      "category": "缓存管理",
+      "name": "删除缓存条目",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"ok\":true}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C35",
+      "category": "缓存管理",
+      "name": "重复删除缓存返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"缓存不存在\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C36",
+      "category": "缓存管理",
+      "name": "Base64 替换二进制缓存",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"body\":\"AUDIT!\",\"body_binary\":false,\"body_size\":6,\"body_truncated\":false,\"content_type\":\"application/octet-stream\",\"created_at\":\"2026-10-31T12:39:56.2587116Z\",\"expires_at\":\"2026-10-31T12:49:56.2587116Z\",\"hits\":2,\"key_display\":\"method=GET | target_url=http://builtin.mock/binary\",\"key_hash\":\"c5b508e2…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C36-assert",
+      "category": "缓存管理",
+      "name": "Base64 替换二进制缓存（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"AUDIT!\", \"body_binary\": false, \"body_size\": 6, \"body_truncated\": false, \"content_type\": \"application/octet-stream\", \"created_at\": \"2026-10-31T12:39:56.2587116Z\", \"expires_at\": \"2026-10-31T12:49:56.2587116Z\", \"hits\": 2, \"key_display\": \"method=GET | target_url=http://builtin.mock/binary\", \"key_hash\": \"c5b508e2e31d9d8f429fc2ddbf9847488bbea9fef16613648cef5c18519bfdea\", \"method\": \"GET\", \"priority\": 0, \"req_body\": \"\", \"req_body_binary\": false, \"req_body_size\": 0, \"req_body_truncated\": false, \"req_headers\": {\"Accept\": [\"*/*\"], \"Accept-Encoding\": [\"gzip, deflate\"], \"User-Agent\": [\"python-requests/2.34.2\"]}, \"resp_headers\": {\"Content-Disposition\": [\"attachment; filename=\\\"builtin.bin\\\"\"], \"",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "C37",
+      "category": "缓存管理",
+      "name": "二进制替换后回放 6 字节",
+      "ok": true,
+      "expected": "AUDIT!",
+      "actual": "6 bytes",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M01",
+      "category": "规则语义与运行模式",
+      "name": "GET→POST 变量搬到上游 Header/Body",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"body\": \"{\\\"id\\\":\\\"42\\\"}\",\n  \"body_bytes\": 11,\n  \"body_json\": {\n    \"id\": \"42\"\n  },\n  \"content_type\": \"application/json\",\n  \"headers\": {\n    \"Accept\": \"*/*\",\n    \"Content-Type\": \"application/json\",\n    \"User-Agent\": \"python-requests/2.34.2\",\n    \"X-Forwarded-For\": \"127.0.0.1\",\n    \"X-Id\": \"42\"\n …",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M01-assert",
+      "category": "规则语义与运行模式",
+      "name": "GET→POST 变量搬到上游 Header/Body（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"body\": \"{\\\"id\\\":\\\"42\\\"}\", \"body_bytes\": 11, \"body_json\": {\"id\": \"42\"}, \"content_type\": \"application/json\", \"headers\": {\"Accept\": \"*/*\", \"Content-Type\": \"application/json\", \"User-Agent\": \"python-requests/2.34.2\", \"X-Forwarded-For\": \"127.0.0.1\", \"X-Id\": \"42\"}, \"method\": \"POST\", \"path\": \"/echo\", \"query\": {}, \"received_at\": \"2026-10-31T12:39:58.7589215Z\"}",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M02",
+      "category": "规则语义与运行模式",
+      "name": "路径变量不同则上游参数不同",
+      "ok": true,
+      "expected": "上游收到 id=99 / X-Id=99",
+      "actual": "{\n  \"body\": \"{\\\"id\\\":\\\"99\\\"}\",\n  \"body_bytes\": 11,\n  \"body_json\": {\n    \"id\": \"99\"\n  },\n  \"content_type\": \"application/json\",\n  \"headers\": {\n    \"Accept\": \"*/*\",\n    \"Content-Type\": \"application/json\",\n    \"User-Agent\": \"python-requests/2.34.2\",\n    \"X-Forwarded-For\": \"127.0.0.1\",\n    \"X-Id\": \"99\"\n ",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M03",
+      "category": "规则",
+      "name": "创建规则：验收 · Query 匹配",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"b0f6b62d308d2a346898063a\",\"name\":\"验收 · Query 匹配\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/query\",\"target_url\":\"http://builtin.mock/echo?q=fixed\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M04",
+      "category": "规则语义与运行模式",
+      "name": "未声明 Query 默认允许（非严格）",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"body\": \"\",\n  \"body_bytes\": 0,\n  \"content_type\": \"\",\n  \"headers\": {\n    \"Accept\": \"*/*\",\n    \"User-Agent\": \"python-requests/2.34.2\",\n    \"X-Forwarded-For\": \"127.0.0.1\"\n  },\n  \"method\": \"GET\",\n  \"path\": \"/echo\",\n  \"query\": {\n    \"q\": [\n      \"fixed\"\n    ]\n  },\n  \"received_at\": \"2026-10-31T12:39:5…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M05",
+      "category": "规则",
+      "name": "创建规则：验收 · 严格 Query",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"fa92a06e4f7856a74edc5ea8\",\"name\":\"验收 · 严格 Query\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/strict\",\"target_url\":\"http://builtin.mock/echo\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:39:58.7…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M06",
+      "category": "规则语义与运行模式",
+      "name": "严格 Query 且只含声明字段匹配成功",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"body\": \"\",\n  \"body_bytes\": 0,\n  \"content_type\": \"\",\n  \"headers\": {\n    \"Accept\": \"*/*\",\n    \"User-Agent\": \"python-requests/2.34.2\",\n    \"X-Forwarded-For\": \"127.0.0.1\"\n  },\n  \"method\": \"GET\",\n  \"path\": \"/echo\",\n  \"query\": {},\n  \"received_at\": \"2026-10-31T12:39:58.763016Z\"\n}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M07",
+      "category": "规则语义与运行模式",
+      "name": "严格 Query 出现未声明字段不匹配（404 PASS）",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"no rule matched\",\"path\":\"/redirect/audit/case/strict\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M08",
+      "category": "规则语义与运行模式",
+      "name": "Query 值不匹配返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"no rule matched\",\"path\":\"/redirect/audit/case/strict\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M09",
+      "category": "规则",
+      "name": "创建规则：验收 · JSON Body 匹配",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"a061a0fcc74adcd6c4940bfa\",\"name\":\"验收 · JSON Body 匹配\",\"enabled\":true,\"priority\":200,\"methods\":[\"POST\"],\"local_path\":\"/case/body\",\"target_url\":\"http://builtin.mock/echo\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:39:5…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M10",
+      "category": "规则语义与运行模式",
+      "name": "JSON Body 非严格允许额外字段",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"body\": \"{\\\"id\\\": \\\"7\\\", \\\"kind\\\": \\\"ok\\\", \\\"extra\\\": \\\"allowed\\\"}\",\n  \"body_bytes\": 45,\n  \"body_json\": {\n    \"extra\": \"allowed\",\n    \"id\": \"7\",\n    \"kind\": \"ok\"\n  },\n  \"content_type\": \"application/json\",\n  \"headers\": {\n    \"Accept\": \"*/*\",\n    \"Content-Type\": \"application/json\",\n    \"User-Agent…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M11",
+      "category": "规则",
+      "name": "创建规则：验收 · 严格 JSON Body",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"d1a11b91ec829c9ef974c9e1\",\"name\":\"验收 · 严格 JSON Body\",\"enabled\":true,\"priority\":200,\"methods\":[\"POST\"],\"local_path\":\"/case/body-strict\",\"target_url\":\"http://builtin.mock/echo\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M12",
+      "category": "规则语义与运行模式",
+      "name": "严格 JSON Body 字段一致匹配成功",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"body\": \"{\\\"id\\\": \\\"7\\\", \\\"kind\\\": \\\"ok\\\"}\",\n  \"body_bytes\": 25,\n  \"body_json\": {\n    \"id\": \"7\",\n    \"kind\": \"ok\"\n  },\n  \"content_type\": \"application/json\",\n  \"headers\": {\n    \"Accept\": \"*/*\",\n    \"Content-Type\": \"application/json\",\n    \"User-Agent\": \"python-requests/2.34.2\",\n    \"X-Body-Id\": \"7…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M13",
+      "category": "规则语义与运行模式",
+      "name": "严格 JSON Body 额外字段不匹配（404）",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"no rule matched\",\"path\":\"/redirect/audit/case/body-strict\"}\n",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M14",
+      "category": "规则",
+      "name": "创建规则：验收 · TTL 1 秒",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"db39524e50de708697aef1f7\",\"name\":\"验收 · TTL 1 秒\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/ttl\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":1,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:39:58.771320…",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M15",
+      "category": "规则语义与运行模式",
+      "name": "TTL 规则首次 MISS",
+      "ok": true,
+      "expected": "MISS",
+      "actual": "MISS",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M16",
+      "category": "规则语义与运行模式",
+      "name": "TTL 内第二次 HIT",
+      "ok": true,
+      "expected": "HIT",
+      "actual": "HIT",
+      "note": "",
+      "at": "2026-10-31T12:39:58+00:00"
+    },
+    {
+      "id": "M17",
+      "category": "规则语义与运行模式",
+      "name": "TTL 过期后重新 MISS",
+      "ok": true,
+      "expected": "MISS",
+      "actual": "MISS",
+      "note": "",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M18",
+      "category": "规则",
+      "name": "创建规则：验收 · 关闭缓存",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"985a11e4a085288b2b6c2567\",\"name\":\"验收 · 关闭缓存\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/nocache\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:40:00.0764…",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M19",
+      "category": "规则语义与运行模式",
+      "name": "关闭缓存时 BYPASS",
+      "ok": true,
+      "expected": "BYPASS",
+      "actual": "BYPASS",
+      "note": "",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M20",
+      "category": "规则语义与运行模式",
+      "name": "关闭缓存时第二次仍 BYPASS",
+      "ok": true,
+      "expected": "BYPASS",
+      "actual": "BYPASS",
+      "note": "",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M21",
+      "category": "规则",
+      "name": "创建规则：验收 · 自定义 Key（Header 必填）",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"49eb876677d2a3819a74407e\",\"name\":\"验收 · 自定义 Key（Header 必填）\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/key\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":60,\"cache_status\":[],\"key_parts\":[{\"source\":\"header\",\"name\":\"X-T…",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M22",
+      "category": "规则语义与运行模式",
+      "name": "必需 Key 组成缺失时 BYPASS",
+      "ok": true,
+      "expected": "BYPASS",
+      "actual": "BYPASS",
+      "note": "",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M23",
+      "category": "规则语义与运行模式",
+      "name": "带 Header 时 MISS 并生成 Key",
+      "ok": true,
+      "expected": "MISS + Key",
+      "actual": "MISS 5c9e29b5792e",
+      "note": "",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M24",
+      "category": "规则语义与运行模式",
+      "name": "同 Header 第二次 HIT",
+      "ok": true,
+      "expected": "HIT",
+      "actual": "HIT",
+      "note": "",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M25",
+      "category": "规则语义与运行模式",
+      "name": "不同 Header 值产生不同 Key",
+      "ok": true,
+      "expected": "MISS + 不同 Key",
+      "actual": "MISS b75b19864610",
+      "note": "",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M26",
+      "category": "规则",
+      "name": "创建规则：验收 · 并发 singleflight",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"330059b1b7b36529435d1a77\",\"name\":\"验收 · 并发 singleflight\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/sf\",\"target_url\":\"http://127.0.0.1:18082/slow\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":60,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:4…",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M27",
+      "category": "规则语义与运行模式",
+      "name": "6 个并发请求只回源一次",
+      "ok": true,
+      "expected": "上游计数=1，全部 200",
+      "actual": "upstream=1 labels=['MISS', 'MISS', 'MISS', 'MISS', 'MISS', 'MISS']",
+      "note": "",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M28",
+      "category": "规则语义与运行模式",
+      "name": "并发合并后总耗时 < 2s",
+      "ok": true,
+      "expected": "<2000ms",
+      "actual": "706ms",
+      "note": "",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M28b",
+      "category": "规则语义与运行模式",
+      "name": "并发等待者仍标记 MISS（未体现共享命中）",
+      "ok": true,
+      "expected": "观察项：6 个 MISS",
+      "actual": "['MISS', 'MISS', 'MISS', 'MISS', 'MISS', 'MISS']",
+      "note": "建议为等待者返回 HIT/SHARED 以匹配用户对缓存的感知",
+      "at": "2026-10-31T12:40:00+00:00"
+    },
+    {
+      "id": "M29",
+      "category": "规则",
+      "name": "创建规则：验收 · 透传模式",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"f3568f54c5127e537c7252cd\",\"name\":\"验收 · 透传模式\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/pass\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":60,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:40:01.1169804…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M30",
+      "category": "规则语义与运行模式",
+      "name": "透传每次回源并标记 PASSTHROUGH",
+      "ok": true,
+      "expected": "PASSTHROUGH",
+      "actual": "PASSTHROUGH",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M31",
+      "category": "规则语义与运行模式",
+      "name": "透传第二次仍 PASSTHROUGH（不读缓存）",
+      "ok": true,
+      "expected": "PASSTHROUGH",
+      "actual": "PASSTHROUGH",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M32",
+      "category": "规则",
+      "name": "创建规则：验收 · 透传上游 500",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"820df31b4f3007f4dc27517e\",\"name\":\"验收 · 透传上游 500\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/pass500\",\"target_url\":\"http://builtin.mock/status?code=500\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":60,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-3…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M33",
+      "category": "规则语义与运行模式",
+      "name": "透传上游 500 原样返回（无 fallback）",
+      "ok": true,
+      "expected": "500 + PASSTHROUGH",
+      "actual": "500 PASSTHROUGH",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M34",
+      "category": "规则语义与运行模式",
+      "name": "【文档符合性】透传 5xx 不应进入缓存，切拦截后不应 HIT",
+      "ok": false,
+      "expected": "非 HIT（README 写「成功后写入缓存」）",
+      "actual": "500 HIT",
+      "note": "若为 HIT，说明 5xx 被透传写入缓存，可能污染后续回放",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M35",
+      "category": "规则",
+      "name": "创建规则：验收 · 缓存 5xx 与默认响应",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"f546ff55dd19f9472e73c0ed\",\"name\":\"验收 · 缓存 5xx 与默认响应\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/cache500\",\"target_url\":\"http://builtin.mock/status?code=500\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":60,\"cache_status\":[500],\"key_parts\":[],\"created_at\":\"2…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M36",
+      "category": "规则语义与运行模式",
+      "name": "上游 5xx 且配置 fallback 时返回默认响应",
+      "ok": true,
+      "expected": "200 + FALLBACK",
+      "actual": "200 FALLBACK",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M37",
+      "category": "规则",
+      "name": "创建规则：验收 · 上游不可达 fallback",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"4fcec64e08227df0aeaa1533\",\"name\":\"验收 · 上游不可达 fallback\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/fail\",\"target_url\":\"http://127.0.0.1:19999/x\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:40:0…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M38",
+      "category": "规则语义与运行模式",
+      "name": "上游不可达时返回默认响应",
+      "ok": true,
+      "expected": "200 + FALLBACK",
+      "actual": "200 FALLBACK",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M39",
+      "category": "规则语义与运行模式",
+      "name": "默认响应中的 ACAO 被 CORS 层替换为回显 Origin",
+      "ok": true,
+      "expected": "ACAO=请求 Origin",
+      "actual": "https://app.example",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M40",
+      "category": "规则",
+      "name": "创建规则：验收 · 上游不可达无 fallback",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"227ba3ca0213d2c3a99aaf11\",\"name\":\"验收 · 上游不可达无 fallback\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/fail2\",\"target_url\":\"http://127.0.0.1:19999/x\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:40…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M41",
+      "category": "规则语义与运行模式",
+      "name": "上游不可达且无默认响应返回 502",
+      "ok": true,
+      "expected": "502",
+      "actual": "502",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M42",
+      "category": "规则",
+      "name": "创建规则：验收 · 拦截未命中无 fallback",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"08eece88fe79169e4f747794\",\"name\":\"验收 · 拦截未命中无 fallback\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/intercept-miss\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M43",
+      "category": "规则语义与运行模式",
+      "name": "拦截未命中且无默认响应返回 502 FALLBACK",
+      "ok": true,
+      "expected": "502 + FALLBACK",
+      "actual": "502 FALLBACK",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "M44",
+      "category": "规则语义与运行模式",
+      "name": "拦截命中 5xx 且配置 fallback 时返回默认响应",
+      "ok": true,
+      "expected": "200 + FALLBACK",
+      "actual": "200 FALLBACK",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "SEC01",
+      "category": "规则",
+      "name": "创建规则：验收 · 敏感 Header 变量",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"7b2b7d686da822a467882705\",\"name\":\"验收 · 敏感 Header 变量\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/sensitive\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":60,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "SEC02",
+      "category": "安全与隐私",
+      "name": "携带敏感 Header 的请求可正常命中规则",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\n  \"generated_at\": \"2026-10-31T12:40:01.1426819Z\",\n  \"message\": \"hello from builtin.mock\",\n  \"method\": \"GET\",\n  \"nonce\": \"18e39da34264312c\",\n  \"path\": \"/json\",\n  \"query\": {}\n}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "SEC03",
+      "category": "安全与隐私",
+      "name": "命中变量快照中的敏感 Header 值被打码",
+      "ok": true,
+      "expected": "vars.key=***",
+      "actual": "***",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "SEC04",
+      "category": "安全与隐私",
+      "name": "【隐私】缓存请求头中的 X-Api-Key 应打码",
+      "ok": false,
+      "expected": "X-Api-Key=***",
+      "actual": "api-secret-123",
+      "note": "redactHeaders 只覆盖 Authorization/Cookie 等，未包含 X-Api-Key；变量快照已打码但 Header 原文仍落盘",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "SEC05",
+      "category": "安全与隐私",
+      "name": "日志中的 Query 原样保存（观察项）",
+      "ok": true,
+      "expected": "原样保存",
+      "actual": "包含 token=super-secret-query",
+      "note": "README 未承诺 Query 打码；若用于敏感参数，需在上层避免",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "SEC06",
+      "category": "安全与隐私",
+      "name": "【UI 文案】缓存搜索支持规则名",
+      "ok": false,
+      "expected": "按规则名能命中缓存",
+      "actual": "total=0",
+      "note": "CacheView 占位符写「搜索 Key、目标 URL、规则名」，后端仅搜 key_display/key_hash，规则名不在其中",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "SEC07",
+      "category": "安全与隐私",
+      "name": "缓存搜索支持目标 URL（UI 文案承诺）",
+      "ok": true,
+      "expected": "按目标 URL 能命中缓存",
+      "actual": "total=5",
+      "note": "默认 Key 的 key_display 含 target_url，因此目标 URL 搜索可用",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "SEC08",
+      "category": "安全与隐私",
+      "name": "【隐私】缓存列表 key_display 不应包含敏感 Header 原文",
+      "ok": false,
+      "expected": "key_display 不含 api-secret-123",
+      "actual": "method=GET | var:key=api-secret-123 | target_url=http://builtin.mock/json | header:X-Api-Key=api-secret-123",
+      "note": "默认 Key 的 display 使用原始变量值与 header 值，导致入口列表直接显示 API Key",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O01",
+      "category": "CORS",
+      "name": "预检请求返回 204",
+      "ok": true,
+      "expected": "204",
+      "actual": "204",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O02",
+      "category": "CORS",
+      "name": "预检回显 Origin 并允许凭据",
+      "ok": true,
+      "expected": "ACAO=Origin + ACAC=true",
+      "actual": "https://app.example true",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O03",
+      "category": "CORS",
+      "name": "预检允许方法包含 POST",
+      "ok": true,
+      "expected": "包含 POST",
+      "actual": "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O04",
+      "category": "CORS",
+      "name": "预检回显请求头",
+      "ok": true,
+      "expected": "包含 X-Test",
+      "actual": "X-Test, Authorization",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O05",
+      "category": "CORS",
+      "name": "预检包含私有网络许可",
+      "ok": true,
+      "expected": "true",
+      "actual": "true",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O06",
+      "category": "CORS",
+      "name": "预检缓存 24 小时",
+      "ok": true,
+      "expected": "86400",
+      "actual": "86400",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O07",
+      "category": "CORS",
+      "name": "普通响应回显 Origin",
+      "ok": true,
+      "expected": "ACAO=Origin",
+      "actual": "https://app.example",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O08",
+      "category": "CORS",
+      "name": "普通响应带 Vary: Origin",
+      "ok": true,
+      "expected": "Vary 包含 Origin",
+      "actual": "Origin",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O09",
+      "category": "CORS",
+      "name": "暴露 X-Cache 等自定义响应头",
+      "ok": true,
+      "expected": "包含 X-Cache / X-Cache-Key",
+      "actual": "X-Cache, X-Cache-Key, X-Cache-Variant, X-SSE-Cache, X-WS-Groups, Content-Length, Content-Disposition",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O10",
+      "category": "CORS",
+      "name": "无 Access-Control-Request-Method 的 OPTIONS 进入规则匹配（404）",
+      "ok": true,
+      "expected": "404",
+      "actual": "404",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "O11",
+      "category": "CORS",
+      "name": "管理端不处理预检（无 CORS 头）",
+      "ok": true,
+      "expected": "无 ACAO",
+      "actual": "<absent>",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L01",
+      "category": "日志与统计",
+      "name": "分页日志与分类计数",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"counts\":{\"all\":64,\"hit\":18,\"miss\":19,\"bypass\":13,\"pass\":5,\"passthrough\":3,\"fallback\":6,\"errors\":11},\"items\":[{\"id\":64,\"ts\":\"2026-10-31T12:40:01.1506353Z\",\"method\":\"OPTIONS\",\"path\":\"/redirect/mock/json\",\"query\":\"\",\"rule_id\":\"\",\"rule_name\":\"\",\"cache\":\"PASS\",\"status\":404,\"duration_ms\":0,\"error\":\"\"},{…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L01-assert",
+      "category": "日志与统计",
+      "name": "分页日志与分类计数（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"counts\": {\"all\": 64, \"hit\": 18, \"miss\": 19, \"bypass\": 13, \"pass\": 5, \"passthrough\": 3, \"fallback\": 6, \"errors\": 11}, \"items\": [{\"id\": 64, \"ts\": \"2026-10-31T12:40:01.1506353Z\", \"method\": \"OPTIONS\", \"path\": \"/redirect/mock/json\", \"query\": \"\", \"rule_id\": \"\", \"rule_name\": \"\", \"cache\": \"PASS\", \"status\": 404, \"duration_ms\": 0, \"error\": \"\"}, {\"id\": 63, \"ts\": \"2026-10-31T12:40:01.1495779Z\", \"method\": \"GET\", \"path\": \"/redirect/mock/json\", \"query\": \"\", \"rule_id\": \"4b95bb2a0433b9966e9eeddd\", \"rule_name\": \"内置 · JSON 缓存（GET /json）\", \"cache\": \"HIT\", \"status\": 200, \"duration_ms\": 1, \"error\": \"\", \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\"}, {\"id\": 62, \"ts\": \"2026-10-31T",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L02",
+      "category": "日志与统计",
+      "name": "计数字段完整且总和等于全部",
+      "ok": true,
+      "expected": "字段完整",
+      "actual": "{\"all\": 64, \"hit\": 18, \"miss\": 19, \"bypass\": 13, \"pass\": 5, \"passthrough\": 3, \"fallback\": 6, \"errors\": 11}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L03",
+      "category": "日志与统计",
+      "name": "日志分页 limit=1",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"counts\":{\"all\":64,\"hit\":18,\"miss\":19,\"bypass\":13,\"pass\":5,\"passthrough\":3,\"fallback\":6,\"errors\":11},\"items\":[{\"id\":64,\"ts\":\"2026-10-31T12:40:01.1506353Z\",\"method\":\"OPTIONS\",\"path\":\"/redirect/mock/json\",\"query\":\"\",\"rule_id\":\"\",\"rule_name\":\"\",\"cache\":\"PASS\",\"status\":404,\"duration_ms\":0,\"error\":\"\"}],…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L03-assert",
+      "category": "日志与统计",
+      "name": "日志分页 limit=1（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"counts\": {\"all\": 64, \"hit\": 18, \"miss\": 19, \"bypass\": 13, \"pass\": 5, \"passthrough\": 3, \"fallback\": 6, \"errors\": 11}, \"items\": [{\"id\": 64, \"ts\": \"2026-10-31T12:40:01.1506353Z\", \"method\": \"OPTIONS\", \"path\": \"/redirect/mock/json\", \"query\": \"\", \"rule_id\": \"\", \"rule_name\": \"\", \"cache\": \"PASS\", \"status\": 404, \"duration_ms\": 0, \"error\": \"\"}], \"total\": 64}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L04",
+      "category": "日志与统计",
+      "name": "按缓存状态 HIT 筛选",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"counts\":{\"all\":64,\"hit\":18,\"miss\":19,\"bypass\":13,\"pass\":5,\"passthrough\":3,\"fallback\":6,\"errors\":11},\"items\":[{\"id\":63,\"ts\":\"2026-10-31T12:40:01.1495779Z\",\"method\":\"GET\",\"path\":\"/redirect/mock/json\",\"query\":\"\",\"rule_id\":\"4b95bb2a0433b9966e9eeddd\",\"rule_name\":\"内置 · JSON 缓存（GET /json）\",\"cache\":\"HIT\",…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L04-assert",
+      "category": "日志与统计",
+      "name": "按缓存状态 HIT 筛选（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"counts\": {\"all\": 64, \"hit\": 18, \"miss\": 19, \"bypass\": 13, \"pass\": 5, \"passthrough\": 3, \"fallback\": 6, \"errors\": 11}, \"items\": [{\"id\": 63, \"ts\": \"2026-10-31T12:40:01.1495779Z\", \"method\": \"GET\", \"path\": \"/redirect/mock/json\", \"query\": \"\", \"rule_id\": \"4b95bb2a0433b9966e9eeddd\", \"rule_name\": \"内置 · JSON 缓存（GET /json）\", \"cache\": \"HIT\", \"status\": 200, \"duration_ms\": 1, \"error\": \"\", \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\"}, {\"id\": 59, \"ts\": \"2026-10-31T12:40:01.1366491Z\", \"method\": \"GET\", \"path\": \"/redirect/audit/case/pass500\", \"query\": \"\", \"rule_id\": \"820df31b4f3007f4dc27517e\", \"rule_name\": \"验收 · 透传上游 500\", \"cache\": \"HIT\", \"status\": 500, \"duration_ms\": 0, \"e",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L05",
+      "category": "日志与统计",
+      "name": "按 ERRORS 筛选",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"counts\":{\"all\":64,\"hit\":18,\"miss\":19,\"bypass\":13,\"pass\":5,\"passthrough\":3,\"fallback\":6,\"errors\":11},\"items\":[{\"id\":60,\"ts\":\"2026-10-31T12:40:01.1407027Z\",\"method\":\"GET\",\"path\":\"/redirect/audit/case/pass500\",\"query\":\"\",\"rule_id\":\"820df31b4f3007f4dc27517e\",\"rule_name\":\"验收 · 透传上游 500\",\"cache\":\"FALLBA…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L05-assert",
+      "category": "日志与统计",
+      "name": "按 ERRORS 筛选（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"counts\": {\"all\": 64, \"hit\": 18, \"miss\": 19, \"bypass\": 13, \"pass\": 5, \"passthrough\": 3, \"fallback\": 6, \"errors\": 11}, \"items\": [{\"id\": 60, \"ts\": \"2026-10-31T12:40:01.1407027Z\", \"method\": \"GET\", \"path\": \"/redirect/audit/case/pass500\", \"query\": \"\", \"rule_id\": \"820df31b4f3007f4dc27517e\", \"rule_name\": \"验收 · 透传上游 500\", \"cache\": \"FALLBACK\", \"status\": 200, \"duration_ms\": 0, \"error\": \"缓存响应状态码 500\", \"key_hash\": \"2f92698ad487af6f4f8f9d587147832bf460bd43f159c82703124ebebe5fb712\"}, {\"id\": 59, \"ts\": \"2026-10-31T12:40:01.1366491Z\", \"method\": \"GET\", \"path\": \"/redirect/audit/case/pass500\", \"query\": \"\", \"rule_id\": \"820df31b4f3007f4dc27517e\", \"rule_name\": \"验收 · 透传上游 500\", \"cache\": \"HIT\", \"status\": 500, \"dura",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L06",
+      "category": "日志与统计",
+      "name": "按方法 GET 筛选",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"counts\":{\"all\":59,\"hit\":18,\"miss\":19,\"bypass\":10,\"pass\":3,\"passthrough\":3,\"fallback\":6,\"errors\":11},\"items\":[{\"id\":63,\"ts\":\"2026-10-31T12:40:01.1495779Z\",\"method\":\"GET\",\"path\":\"/redirect/mock/json\",\"query\":\"\",\"rule_id\":\"4b95bb2a0433b9966e9eeddd\",\"rule_name\":\"内置 · JSON 缓存（GET /json）\",\"cache\":\"HIT\",…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L06-assert",
+      "category": "日志与统计",
+      "name": "按方法 GET 筛选（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"counts\": {\"all\": 59, \"hit\": 18, \"miss\": 19, \"bypass\": 10, \"pass\": 3, \"passthrough\": 3, \"fallback\": 6, \"errors\": 11}, \"items\": [{\"id\": 63, \"ts\": \"2026-10-31T12:40:01.1495779Z\", \"method\": \"GET\", \"path\": \"/redirect/mock/json\", \"query\": \"\", \"rule_id\": \"4b95bb2a0433b9966e9eeddd\", \"rule_name\": \"内置 · JSON 缓存（GET /json）\", \"cache\": \"HIT\", \"status\": 200, \"duration_ms\": 1, \"error\": \"\", \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\"}, {\"id\": 62, \"ts\": \"2026-10-31T12:40:01.1441163Z\", \"method\": \"GET\", \"path\": \"/redirect/mock/echo\", \"query\": \"token=super-secret-query\", \"rule_id\": \"52b74ef3e835a8a43bf2c210\", \"rule_name\": \"内置 · 回显请求（GET /echo）\", \"cache\": \"BYPASS\", \"status\": ",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L07",
+      "category": "日志与统计",
+      "name": "按路径搜索日志",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"counts\":{\"all\":7,\"hit\":5,\"miss\":1,\"bypass\":0,\"pass\":1,\"passthrough\":0,\"fallback\":0,\"errors\":0},\"items\":[{\"id\":64,\"ts\":\"2026-10-31T12:40:01.1506353Z\",\"method\":\"OPTIONS\",\"path\":\"/redirect/mock/json\",\"query\":\"\",\"rule_id\":\"\",\"rule_name\":\"\",\"cache\":\"PASS\",\"status\":404,\"duration_ms\":0,\"error\":\"\"},{\"id\":…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L07-assert",
+      "category": "日志与统计",
+      "name": "按路径搜索日志（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"counts\": {\"all\": 7, \"hit\": 5, \"miss\": 1, \"bypass\": 0, \"pass\": 1, \"passthrough\": 0, \"fallback\": 0, \"errors\": 0}, \"items\": [{\"id\": 64, \"ts\": \"2026-10-31T12:40:01.1506353Z\", \"method\": \"OPTIONS\", \"path\": \"/redirect/mock/json\", \"query\": \"\", \"rule_id\": \"\", \"rule_name\": \"\", \"cache\": \"PASS\", \"status\": 404, \"duration_ms\": 0, \"error\": \"\"}, {\"id\": 63, \"ts\": \"2026-10-31T12:40:01.1495779Z\", \"method\": \"GET\", \"path\": \"/redirect/mock/json\", \"query\": \"\", \"rule_id\": \"4b95bb2a0433b9966e9eeddd\", \"rule_name\": \"内置 · JSON 缓存（GET /json）\", \"cache\": \"HIT\", \"status\": 200, \"duration_ms\": 1, \"error\": \"\", \"key_hash\": \"43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48\"}, {\"id\": 22, \"ts\": \"2026-10-31T12:39",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L08",
+      "category": "日志与统计",
+      "name": "统计包含条目数、命中率与各状态计数",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"rules\":27,\"groups\":3,\"entries\":11,\"total_bytes\":1407,\"hits\":18,\"misses\":19,\"bypass\":13,\"pass\":5,\"passthrough\":3,\"fallback\":6,\"hit_rate\":0.4864864864864865}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L08-assert",
+      "category": "日志与统计",
+      "name": "统计包含条目数、命中率与各状态计数（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"rules\": 27, \"groups\": 3, \"entries\": 11, \"total_bytes\": 1407, \"hits\": 18, \"misses\": 19, \"bypass\": 13, \"pass\": 5, \"passthrough\": 3, \"fallback\": 6, \"hit_rate\": 0.4864864864864865}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L09",
+      "category": "日志与统计",
+      "name": "命中率在 0..1 之间",
+      "ok": true,
+      "expected": "0..1",
+      "actual": "0.4864864864864865",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L10",
+      "category": "日志与统计",
+      "name": "清空日志",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"ok\":true}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L11",
+      "category": "日志与统计",
+      "name": "清空后日志总数为 0",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"counts\":{\"all\":0,\"hit\":0,\"miss\":0,\"bypass\":0,\"pass\":0,\"passthrough\":0,\"fallback\":0,\"errors\":0},\"items\":[],\"total\":0}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L11-assert",
+      "category": "日志与统计",
+      "name": "清空后日志总数为 0（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"counts\": {\"all\": 0, \"hit\": 0, \"miss\": 0, \"bypass\": 0, \"pass\": 0, \"passthrough\": 0, \"fallback\": 0, \"errors\": 0}, \"items\": [], \"total\": 0}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "L12",
+      "category": "日志与统计",
+      "name": "清空后 counts.all 为 0",
+      "ok": true,
+      "expected": "all=0",
+      "actual": "0",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X01",
+      "category": "导入导出",
+      "name": "全量导出 redirect.pack",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"format\":\"mock-server/redirect-pack\",\"version\":1,\"exported_at\":\"2026-10-31T12:40:01Z\",\"groups\":[{\"id\":\"e256932d1af7a111ca300c15\",\"name\":\"示例分组\",\"slug\":\"demo\",\"description\":\"首次启动自动创建的示例分组\",\"rule_count\":1,\"created_at\":\"2026-10-31T12:39:51.270378Z\",\"updated_at\":\"2026-10-31T12:39:51.270378Z\"},{\"id\":\"8e8…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X02",
+      "category": "导入导出",
+      "name": "导出文件格式与版本正确",
+      "ok": true,
+      "expected": "format/version",
+      "actual": "mock-server/redirect-pack v1",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X03",
+      "category": "导入导出",
+      "name": "导出包含分组、规则、缓存",
+      "ok": true,
+      "expected": "groups>=2 rules>=10 entries>=1",
+      "actual": "groups=3 rules=27 entries=11",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X04",
+      "category": "导入导出",
+      "name": "导出缓存包含副本",
+      "ok": true,
+      "expected": "至少一个 entry 有 variants",
+      "actual": "1",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X05",
+      "category": "导入导出",
+      "name": "按分组导出只包含该分组规则",
+      "ok": true,
+      "expected": "仅 audit 分组",
+      "actual": "groups=1 rules=16",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X06",
+      "category": "导入导出",
+      "name": "按规则导出只包含指定规则",
+      "ok": true,
+      "expected": "1 条规则",
+      "actual": "rules=1",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X07",
+      "category": "导入导出",
+      "name": "导入导出的 redirect.pack",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"entries\":10,\"groups\":3,\"ok\":true,\"rules\":27,\"skipped_entries\":1}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X07-assert",
+      "category": "导入导出",
+      "name": "导入导出的 redirect.pack（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"entries\": 10, \"groups\": 3, \"ok\": true, \"rules\": 27, \"skipped_entries\": 1}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X08",
+      "category": "导入导出",
+      "name": "重复导入不产生重复规则",
+      "ok": true,
+      "expected": "规则数保持 27",
+      "actual": "before=27 after=27",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X09",
+      "category": "导入导出",
+      "name": "导入结果包含分组/规则/缓存计数",
+      "ok": true,
+      "expected": "字段完整",
+      "actual": "{\"entries\": 10, \"groups\": 3, \"ok\": true, \"rules\": 27, \"skipped_entries\": 1}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X10",
+      "category": "导入导出",
+      "name": "导入时跳过已过期缓存",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"entries\":9,\"groups\":3,\"ok\":true,\"rules\":27,\"skipped_entries\":2}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X10-assert",
+      "category": "导入导出",
+      "name": "导入时跳过已过期缓存（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"entries\": 9, \"groups\": 3, \"ok\": true, \"rules\": 27, \"skipped_entries\": 2}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X11",
+      "category": "导入导出",
+      "name": "导入空文件返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"导入文件为空\"}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X12",
+      "category": "导入导出",
+      "name": "导入非 pack JSON 返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"不是有效的 redirect.pack 文件\"}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X13",
+      "category": "导入导出",
+      "name": "导入不支持版本返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"不支持的包版本 999\"}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "X14",
+      "category": "导入导出",
+      "name": "导入非法分组 slug（下划线）返回 400",
+      "ok": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400",
+      "note": "{\"error\":\"分组「x」的标识无效\"}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F01",
+      "category": "刷新与级联删除",
+      "name": "按规则清空缓存",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"deleted\":1}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F01-assert",
+      "category": "刷新与级联删除",
+      "name": "按规则清空缓存（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"deleted\": 1}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F02",
+      "category": "刷新与级联删除",
+      "name": "指定规则缓存已清空",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"items\":[],\"total\":0}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F02-assert",
+      "category": "刷新与级联删除",
+      "name": "指定规则缓存已清空（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"items\": [], \"total\": 0}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F03",
+      "category": "规则",
+      "name": "创建规则：验收 · 待删除并级联",
+      "ok": true,
+      "expected": "HTTP 201 + id",
+      "actual": "HTTP 201 ",
+      "note": "{\"id\":\"b955ddb548a6642e1359da41\",\"name\":\"验收 · 待删除并级联\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/delete-me\",\"target_url\":\"http://builtin.mock/json\",\"query_mode\":\"template\",\"cache_enabled\":true,\"cache_ttl\":60,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:40:01.…",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F04",
+      "category": "刷新与级联删除",
+      "name": "删除规则",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"ok\":true}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F05",
+      "category": "刷新与级联删除",
+      "name": "删除规则级联删除缓存",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"items\":[],\"total\":0}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F05-assert",
+      "category": "刷新与级联删除",
+      "name": "删除规则级联删除缓存（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"items\": [], \"total\": 0}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F06",
+      "category": "刷新与级联删除",
+      "name": "非空分组删除返回 409",
+      "ok": true,
+      "expected": "HTTP 409",
+      "actual": "HTTP 409",
+      "note": "{\"error\":\"分组下还有规则，请先移动或删除规则\"}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F07",
+      "category": "刷新与级联删除",
+      "name": "不存在分组删除返回 404",
+      "ok": true,
+      "expected": "HTTP 404",
+      "actual": "HTTP 404",
+      "note": "{\"error\":\"分组不存在\"}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F08",
+      "category": "刷新与级联删除",
+      "name": "全量清空缓存",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"deleted\":10}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F08-assert",
+      "category": "刷新与级联删除",
+      "name": "全量清空缓存（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"deleted\": 10}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F09",
+      "category": "刷新与级联删除",
+      "name": "全量清空后条目数为 0",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"items\":[],\"total\":0}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F09-assert",
+      "category": "刷新与级联删除",
+      "name": "全量清空后条目数为 0（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"items\": [], \"total\": 0}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F10",
+      "category": "刷新与级联删除",
+      "name": "统计条目数为 0",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"rules\":27,\"groups\":4,\"entries\":0,\"total_bytes\":0,\"hits\":1,\"misses\":1,\"bypass\":0,\"pass\":0,\"passthrough\":0,\"fallback\":0,\"hit_rate\":0.5}\n",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "F10-assert",
+      "category": "刷新与级联删除",
+      "name": "统计条目数为 0（内容断言）",
+      "ok": true,
+      "expected": "predicate true",
+      "actual": "{\"rules\": 27, \"groups\": 4, \"entries\": 0, \"total_bytes\": 0, \"hits\": 1, \"misses\": 1, \"bypass\": 0, \"pass\": 0, \"passthrough\": 0, \"fallback\": 0, \"hit_rate\": 0.5}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "W01",
+      "category": "WebSocket",
+      "name": "内置 WS 连接成功并收到开场欢迎帧",
+      "ok": true,
+      "expected": "welcome 帧",
+      "actual": "{\"type\":\"welcome\",\"text\":\"连接成功：发送 hi 或 hello\"}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "W02",
+      "category": "WebSocket",
+      "name": "WS 握手返回 X-Cache: HIT 与组数",
+      "ok": true,
+      "expected": "HIT + 2 组",
+      "actual": "HIT / 2",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "W03",
+      "category": "WebSocket",
+      "name": "发送 hi 回放两组帧",
+      "ok": true,
+      "expected": "greeting + hint",
+      "actual": "{\"type\":\"greeting\",\"text\":\"你好，我是内置 WebSocket 上游\"} / {\"type\":\"hint\",\"text\":\"发送 hello 试试\"}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "W04",
+      "category": "WebSocket",
+      "name": "第二帧按配置延迟约 150ms",
+      "ok": true,
+      "expected": ">=100ms",
+      "actual": "151ms",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "W05",
+      "category": "WebSocket",
+      "name": "contains 匹配 hello 并回放第二组",
+      "ok": true,
+      "expected": "Hello! + bye",
+      "actual": "{\"type\":\"reply\",\"text\":\"Hello! 这是第二组对话\"} / {\"type\":\"bye\",\"text\":\"发送 hi 可重新开始\"}",
+      "note": "",
+      "at": "2026-10-31T12:40:01+00:00"
+    },
+    {
+      "id": "W06",
+      "category": "WebSocket",
+      "name": "未匹配消息被忽略（不回复不断连）",
+      "ok": true,
+      "expected": "0.6s 内无回复",
+      "actual": "no reply",
+      "note": "",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "W08",
+      "category": "WebSocket",
+      "name": "开场帧 + 命中后播完关闭连接",
+      "ok": true,
+      "expected": "ready / closing / close=1000",
+      "actual": "ready / closing / close=1000",
+      "note": "",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "W10",
+      "category": "WebSocket 透传录制",
+      "name": "透传模式双向转发（含上游开场帧）",
+      "ok": true,
+      "expected": "welcome-upstream / echo:ping",
+      "actual": "welcome-upstream / echo:ping",
+      "note": "",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "W11",
+      "category": "WebSocket 透传录制",
+      "name": "断开后自动录制对话组",
+      "ok": true,
+      "expected": "groups 含 ping→echo:ping",
+      "actual": "{\"enabled\": true, \"groups\": [{\"name\": \"消息 1\", \"match\": \"exact\", \"value\": \"ping\", \"kind\": \"text\", \"frames\": [{\"kind\": \"text\", \"data\": \"echo:ping\", \"delay_ms\": 0}]}], \"unsolicited\": [{\"kind\": \"text\", \"data\": \"welcome-upstream\", \"delay_ms\": 0}]}",
+      "note": "录制写在连接断开时，需轮询规则",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "W12",
+      "category": "WebSocket 透传录制",
+      "name": "录制包含上游开场主动推送",
+      "ok": true,
+      "expected": "unsolicited 含 welcome-upstream",
+      "actual": "[{\"kind\": \"text\", \"data\": \"welcome-upstream\", \"delay_ms\": 0}]",
+      "note": "",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "W13",
+      "category": "WebSocket 透传录制",
+      "name": "录制后切回正常模式",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"id\":\"15b955325c369d8c04f0e914\",\"name\":\"验收 · WS 透传录制\",\"enabled\":true,\"priority\":200,\"methods\":[\"GET\"],\"local_path\":\"/case/ws-record\",\"target_url\":\"http://127.0.0.1:18081/ws\",\"query_mode\":\"template\",\"cache_enabled\":false,\"cache_ttl\":0,\"cache_status\":[],\"key_parts\":[],\"created_at\":\"2026-10-31T12:40:0…",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "W14",
+      "category": "WebSocket 透传录制",
+      "name": "正常模式回放录制对话组",
+      "ok": true,
+      "expected": "同样帧",
+      "actual": "welcome-upstream / echo:ping",
+      "note": "",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "W15",
+      "category": "WebSocket 透传录制",
+      "name": "回放握手标记 HIT",
+      "ok": true,
+      "expected": "HIT",
+      "actual": "HIT",
+      "note": "",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "CL01",
+      "category": "收尾清理",
+      "name": "删除验收分组下全部规则",
+      "ok": true,
+      "expected": ">0",
+      "actual": "18",
+      "note": "",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "CL02",
+      "category": "收尾清理",
+      "name": "删除已清空的验收分组",
+      "ok": true,
+      "expected": "HTTP 200",
+      "actual": "HTTP 200",
+      "note": "{\"ok\":true}\n",
+      "at": "2026-10-31T12:40:02+00:00"
+    },
+    {
+      "id": "CL03",
+      "category": "收尾清理",
+      "name": "验收分组不再存在",
+      "ok": true,
+      "expected": "无 audit 分组",
+      "actual": "ok",
+      "note": "",
+      "at": "2026-10-31T12:40:02+00:00"
+    }
+  ],
+  "trace": [
+    {
+      "method": "GET",
+      "path": "/admin/api/stats",
+      "status": 200,
+      "ms": 15.0
+    },
+    {
+      "method": "GET",
+      "path": "/admin",
+      "status": 302,
+      "ms": 0.9
+    },
+    {
+      "method": "GET",
+      "path": "/admin/",
+      "status": 200,
+      "ms": 57.8
+    },
+    {
+      "method": "GET",
+      "path": "/admin/index.html",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/admin/js/main.js",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/js/",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "GET",
+      "path": "/admin/app.js",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/does-not-exist",
+      "status": 404,
+      "ms": 0.5
+    },
+    {
+      "method": "PATCH",
+      "path": "/admin/api/rules",
+      "status": 405,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/groups",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/stats",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/groups",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/groups",
+      "status": 201,
+      "ms": 0.8
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/groups",
+      "status": 400,
+      "ms": 0.7
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/groups",
+      "status": 400,
+      "ms": 0.5
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/groups/8965c0346ebaa42b9b125f3d",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/groups/not-exist",
+      "status": 404,
+      "ms": 0.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/groups",
+      "status": 201,
+      "ms": 0.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/groups/b423b1c76b6a92b522476d14",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/groups/b423b1c76b6a92b522476d14",
+      "status": 404,
+      "ms": 0.5
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/groups/not-exist",
+      "status": 404,
+      "ms": 0.5
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/groups",
+      "status": 201,
+      "ms": 0.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/groups/9c7aa988ce1083f0060e48e5",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 400,
+      "ms": 0.7
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 400,
+      "ms": 0.7
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 400,
+      "ms": 0.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.9
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules/validate",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules/validate",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules/validate",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.9
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/0ec2e5c25f92099a16bad430",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/0ec2e5c25f92099a16bad430",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/not-exist",
+      "status": 404,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/4b95bb2a0433b9966e9eeddd",
+      "status": 400,
+      "ms": 0.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules/0ec2e5c25f92099a16bad430/duplicate",
+      "status": 201,
+      "ms": 0.8
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules/0ec2e5c25f92099a16bad430/duplicate",
+      "status": 400,
+      "ms": 0.7
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules/0ec2e5c25f92099a16bad430/duplicate",
+      "status": 201,
+      "ms": 0.9
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/28b074d36cb3e81d3a924ffa",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/b7de90ffb343b0a37cf7db00",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/not-exist",
+      "status": 404,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/4b95bb2a0433b9966e9eeddd",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/4b95bb2a0433b9966e9eeddd",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/json",
+      "status": 200,
+      "ms": 1.3
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/json",
+      "status": 200,
+      "ms": 1.6
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/echo",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "POST",
+      "path": "/redirect/mock/echo",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/status/404",
+      "status": 404,
+      "ms": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/status/404",
+      "status": 404,
+      "ms": 1.8
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/status/500",
+      "status": 500,
+      "ms": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/status/500",
+      "status": 500,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/delay",
+      "status": 200,
+      "ms": 801.8
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/binary",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/binary",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/fail",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/intercept",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/71f173c99915a37334b93548",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/intercept",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.9
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/71f173c99915a37334b93548",
+      "status": 200,
+      "ms": 1.3
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/intercept",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/not-found-path",
+      "status": 404,
+      "ms": 0.9
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/sse",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/sse",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/65eb23ffe82e8dbbde8789665d49431d13b41e98508161b1fce2852ec2204de8/sse",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/sse",
+      "status": 200,
+      "ms": 51.4
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/65eb23ffe82e8dbbde8789665d49431d13b41e98508161b1fce2852ec2204de8/sse",
+      "status": 400,
+      "ms": 0.7
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/sse",
+      "status": 400,
+      "ms": 0.5
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/not-exist/sse",
+      "status": 404,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/body",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries/not-exist",
+      "status": 404,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries/not-exist/body",
+      "status": 404,
+      "ms": 0.5
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48",
+      "status": 200,
+      "ms": 1.3
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/json",
+      "status": 201,
+      "ms": 1.0
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48",
+      "status": 400,
+      "ms": 0.5
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48",
+      "status": 400,
+      "ms": 0.6
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48",
+      "status": 400,
+      "ms": 0.5
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants",
+      "status": 201,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants/2801d55bb513b112184feb7f",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants/not-exist",
+      "status": 404,
+      "ms": 0.4
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants/2801d55bb513b112184feb7f",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants/reorder",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/json",
+      "status": 418,
+      "ms": 0.9
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants/reorder",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/json",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants/reorder",
+      "status": 400,
+      "ms": 0.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants/2801d55bb513b112184feb7f",
+      "status": 200,
+      "ms": 0.4
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants/2801d55bb513b112184feb7f",
+      "status": 404,
+      "ms": 0.4
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/status/404",
+      "status": 404,
+      "ms": 0.9
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/entries/e040727269efe020c02dcc547dbc61a4fd97e7491c423540a3db0e5269967ca5/copy",
+      "status": 201,
+      "ms": 0.8
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries/6972ff54ac244b3a9ffaeccf90a592db86b86994d1e25ce664968e6fe71be3c2",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/status/200",
+      "status": 404,
+      "ms": 1.8
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/entries/6972ff54ac244b3a9ffaeccf90a592db86b86994d1e25ce664968e6fe71be3c2",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/entries/e040727269efe020c02dcc547dbc61a4fd97e7491c423540a3db0e5269967ca5/copy",
+      "status": 400,
+      "ms": 0.8
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/entries/e040727269efe020c02dcc547dbc61a4fd97e7491c423540a3db0e5269967ca5/copy",
+      "status": 400,
+      "ms": 0.7
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/entries/not-exist/copy",
+      "status": 404,
+      "ms": 0.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/entries/e040727269efe020c02dcc547dbc61a4fd97e7491c423540a3db0e5269967ca5",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/entries/e040727269efe020c02dcc547dbc61a4fd97e7491c423540a3db0e5269967ca5",
+      "status": 404,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/binary",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/entries/c5b508e2e31d9d8f429fc2ddbf9847488bbea9fef16613648cef5c18519bfdea",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/binary",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/basic/42",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/basic/99",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/query",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/strict",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/strict",
+      "status": 404,
+      "ms": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/strict",
+      "status": 404,
+      "ms": 1.0
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.8
+    },
+    {
+      "method": "POST",
+      "path": "/redirect/audit/case/body",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.9
+    },
+    {
+      "method": "POST",
+      "path": "/redirect/audit/case/body-strict",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "POST",
+      "path": "/redirect/audit/case/body-strict",
+      "status": 404,
+      "ms": 0.9
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/ttl",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/ttl",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/ttl",
+      "status": 200,
+      "ms": 2.1
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/nocache",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/nocache",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/key",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/key",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/key",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/key",
+      "status": 200,
+      "ms": 1.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/sf",
+      "status": 200,
+      "ms": 703.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/sf",
+      "status": 200,
+      "ms": 703.5
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/sf",
+      "status": 200,
+      "ms": 702.1
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/sf",
+      "status": 200,
+      "ms": 703.0
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/sf",
+      "status": 200,
+      "ms": 702.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/sf",
+      "status": 200,
+      "ms": 703.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/pass",
+      "status": 200,
+      "ms": 1.3
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/pass",
+      "status": 200,
+      "ms": 2.3
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.8
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/pass500",
+      "status": 500,
+      "ms": 1.3
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/820df31b4f3007f4dc27517e",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/pass500",
+      "status": 500,
+      "ms": 1.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/cache500",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/fail",
+      "status": 200,
+      "ms": 1.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.9
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/fail2",
+      "status": 502,
+      "ms": 1.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/intercept-miss",
+      "status": 502,
+      "ms": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/pass500",
+      "status": 500,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.4
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/820df31b4f3007f4dc27517e",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/pass500",
+      "status": 200,
+      "ms": 1.2
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/sensitive",
+      "status": 200,
+      "ms": 1.4
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries/0aa8ec87fb2afed03957a0e9d81b7f4232c0884884c59fa712a4861eb6a4cdef",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/echo",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/logs",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 1.4
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/redirect/mock/json",
+      "status": 204,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/mock/json",
+      "status": 200,
+      "ms": 1.5
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/redirect/mock/json",
+      "status": 404,
+      "ms": 1.0
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/admin/api/groups",
+      "status": 405,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/logs",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/logs",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/logs",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/logs",
+      "status": 200,
+      "ms": 0.9
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/logs",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/logs",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/stats",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/logs",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/logs",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/sf",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/entries/43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48/variants",
+      "status": 201,
+      "ms": 0.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/export",
+      "status": 200,
+      "ms": 2.2
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/export",
+      "status": 200,
+      "ms": 1.8
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/export",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/import",
+      "status": 200,
+      "ms": 5.2
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/import",
+      "status": 200,
+      "ms": 3.9
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/import",
+      "status": 400,
+      "ms": 0.5
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/import",
+      "status": 400,
+      "ms": 0.5
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/import",
+      "status": 400,
+      "ms": 0.5
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/import",
+      "status": 400,
+      "ms": 0.4
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/flush",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/redirect/audit/case/delete-me",
+      "status": 200,
+      "ms": 1.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/b955ddb548a6642e1359da41",
+      "status": 200,
+      "ms": 1.1
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/groups/8965c0346ebaa42b9b125f3d",
+      "status": 409,
+      "ms": 0.5
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/groups/not-exist",
+      "status": 404,
+      "ms": 0.5
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/flush",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/stats",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 1.2
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/rules",
+      "status": 201,
+      "ms": 1.4
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 2.0
+    },
+    {
+      "method": "PUT",
+      "path": "/admin/api/rules/15b955325c369d8c04f0e914",
+      "status": 200,
+      "ms": 1.0
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/rules",
+      "status": 200,
+      "ms": 1.4
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/0ec2e5c25f92099a16bad430",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/b0f6b62d308d2a346898063a",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/fa92a06e4f7856a74edc5ea8",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/a061a0fcc74adcd6c4940bfa",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/d1a11b91ec829c9ef974c9e1",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/db39524e50de708697aef1f7",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/985a11e4a085288b2b6c2567",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/49eb876677d2a3819a74407e",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/330059b1b7b36529435d1a77",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/f3568f54c5127e537c7252cd",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/820df31b4f3007f4dc27517e",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/f546ff55dd19f9472e73c0ed",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/4fcec64e08227df0aeaa1533",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/227ba3ca0213d2c3a99aaf11",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/08eece88fe79169e4f747794",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/7b2b7d686da822a467882705",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/6b71bf63b7c1252a8881d335",
+      "status": 200,
+      "ms": 0.8
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/rules/15b955325c369d8c04f0e914",
+      "status": 200,
+      "ms": 0.7
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/entries",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "POST",
+      "path": "/admin/api/flush",
+      "status": 200,
+      "ms": 0.6
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/api/groups/8965c0346ebaa42b9b125f3d",
+      "status": 200,
+      "ms": 0.5
+    },
+    {
+      "method": "GET",
+      "path": "/admin/api/groups",
+      "status": 200,
+      "ms": 0.5
+    }
+  ],
+  "state": {
+    "audit_group_id": "8965c0346ebaa42b9b125f3d",
+    "audit_group_slug": "audit",
+    "rules": {
+      "验收 · 变量映射 GET→POST": "0ec2e5c25f92099a16bad430",
+      "验收 · Query 匹配": "b0f6b62d308d2a346898063a",
+      "验收 · 严格 Query": "fa92a06e4f7856a74edc5ea8",
+      "验收 · JSON Body 匹配": "a061a0fcc74adcd6c4940bfa",
+      "验收 · 严格 JSON Body": "d1a11b91ec829c9ef974c9e1",
+      "验收 · TTL 1 秒": "db39524e50de708697aef1f7",
+      "验收 · 关闭缓存": "985a11e4a085288b2b6c2567",
+      "验收 · 自定义 Key（Header 必填）": "49eb876677d2a3819a74407e",
+      "验收 · 并发 singleflight": "330059b1b7b36529435d1a77",
+      "验收 · 透传模式": "f3568f54c5127e537c7252cd",
+      "验收 · 透传上游 500": "820df31b4f3007f4dc27517e",
+      "验收 · 缓存 5xx 与默认响应": "f546ff55dd19f9472e73c0ed",
+      "验收 · 上游不可达 fallback": "4fcec64e08227df0aeaa1533",
+      "验收 · 上游不可达无 fallback": "227ba3ca0213d2c3a99aaf11",
+      "验收 · 拦截未命中无 fallback": "08eece88fe79169e4f747794",
+      "验收 · 敏感 Header 变量": "7b2b7d686da822a467882705",
+      "验收 · 待删除并级联": "b955ddb548a6642e1359da41"
+    },
+    "dup_rule_id": "b7de90ffb343b0a37cf7db00",
+    "json_hash": "43488585db63279b519829e525a14d61f7184e5a447073be4c7a3d93fb97fe48",
+    "sse_hash": "65eb23ffe82e8dbbde8789665d49431d13b41e98508161b1fce2852ec2204de8",
+    "variant_id": "2801d55bb513b112184feb7f"
+  }
+}

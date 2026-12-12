@@ -1,0 +1,47 @@
+schema_version: "1.0"
+
+app:
+  name: "mock-server"
+  description: "Go 编写的本地缓存代理：规则同时描述本服务与上游请求，支持正常/透传/拦截三种模式、任意跨域、WebSocket 录制回放与 SQLite 持久化，内嵌 Vue 3 管理界面。"
+  type: "web"
+  version: "dev"
+  agent: "qoder"
+  agent_detail: "Qoder Desktop Agent"
+  developer: "local-user"
+  source_dir: "."
+  auto_start: false
+
+runtime:
+  type: "process"
+  language: "go"
+  version: "1.26"
+  dependency_manager: "go"
+  install_command: "go mod download"
+  build_command: "go build -o mock_server.exe ."
+  start_command: "mock_server.exe -addr 127.0.0.1:8090"
+  stop_strategy: "process"
+  restart_policy: "on-failure"
+  working_dir: "."
+
+service:
+  host: "127.0.0.1"
+  port: 8090
+  health_check: "/admin/api/groups"
+
+files:
+  entrypoint: "main.go"
+  config: "mock_server.db"
+  logs: "mock_server.log"
+
+documentation:
+  readme: "README.md"
+
+memory:
+  progress: "现有功能完整，已由平台注册接管；管理界面与代理规则可正常使用。"
+  architecture: "Go 单进程 HTTP 服务：internal/proxy 缓存代理核心，internal/store SQLite 持久化，internal/admin REST 管理接口，web/ Vue 3 前端通过 go:embed 内嵌。"
+  decisions: "默认监听 8080，但本机 8080 已被其他程序占用，平台托管改用 8090。"
+  failed_attempts: "无"
+  known_issues: "无；经平台反向代理 /proxy/<规则>/admin/ 访问时前端 API 404 问题已修复。"
+  next_steps: "无。"
+  key_files: "main.go, internal/proxy/, internal/admin/, internal/store/, web/js/api.js, start.bat"
+  do_not_touch: "mock_server.db*、mock_server.exe*、*.log 为运行产物；8080 上的其它进程不属于本项目。"

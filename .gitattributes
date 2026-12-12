@@ -1,0 +1,12 @@
+* text=auto
+*.png binary
+*.jpg binary
+*.ico binary
+*.go text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.bat text eol=crlf

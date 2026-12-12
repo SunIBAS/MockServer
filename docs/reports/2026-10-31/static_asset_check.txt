@@ -1,0 +1,6 @@
+/admin/style.css	status=200	bytes=86550	content-length=86550	match=True	type=text/css; charset=utf-8
+/admin/vue.global.prod.js	status=200	bytes=157924	content-length=157924	match=True	type=text/javascript; charset=utf-8
+/admin/js/views/RuleEditor.js	status=200	bytes=107543	content-length=107543	match=True	type=text/javascript; charset=utf-8
+/admin/js/views/CacheView.js	status=200	bytes=45939	content-length=45939	match=True	type=text/javascript; charset=utf-8
+/admin/js/views/HelpView.js	status=200	bytes=33061	content-length=33061	match=True	type=text/javascript; charset=utf-8
+/admin/app.js	status=200	bytes=41042	content-length=41042	match=True	type=text/javascript; charset=utf-8
