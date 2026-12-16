@@ -2,8 +2,9 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [master, main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
@@ -18,7 +19,7 @@ jobs:
         run: |
           unformatted=$(gofmt -l .)
           if [ -n "$unformatted" ]; then
-            echo "以下文件未格式化，请运行 gofmt -w .："
+            echo "以下文件未格式化，请运行 gofmt -w ."
             echo "$unformatted"
             exit 1
           fi
@@ -28,3 +29,5 @@ jobs:
         run: go test ./...
       - name: Build
         run: go build ./...
+      - name: Build standalone binary
+        run: go build -o /tmp/mock_server .
