@@ -1,0 +1,80 @@
+name: Bug report
+description: Report a reproducible bug or unexpected behavior.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please remove tokens, cookies, or other secrets from logs and configs before posting.
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Release tag, commit hash, or output of `mock_server -h`.
+      placeholder: e.g. v0.1.0 (aae035e)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Other (please specify)
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      multiple: true
+      options:
+        - Admin UI
+        - Rule editor / validation
+        - Proxy / caching / modes
+        - SSE or WebSocket
+        - Mock templates / datasets
+        - AI API / MCP
+        - Multi-SQLite storage / migration
+        - Import / export pack
+        - Build / scripts
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the rule configuration (redact secrets), request command, and minimal steps.
+      placeholder: |
+        1. Create a rule with ...
+        2. Request `/redirect/demo/...`
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include status codes, response headers such as `X-Cache`, logs, or screenshots when possible.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this has not been reported yet.
+          required: true
+        - label: I removed secrets and sensitive data from this report.
+          required: true

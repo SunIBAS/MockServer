@@ -4,6 +4,21 @@ AI/代理每轮修改的项目记录。最新一条在最上方，只追加、�
 
 <!-- 新记录插入到本行下方 -->
 
+## 2026-12-16 17:16 — 补齐 MIT 许可证、CI/发布工作流与开源社区健康文件
+- 执行者：Freecode 编码代理
+- 目标：为开源项目申请审核补齐许可证、可运行的 CI、首个版本发布流程与社区协作文件。
+- 改动：
+  - 新增 `LICENSE`：MIT License，Copyright (c) 2026 SunIBAS。
+  - 修改 `.github/workflows/ci.yml`：触发分支改为 `master` 与 `main`，新增 `workflow_dispatch`，修复 gofmt 提示乱码并新增独立二进制构建步骤。
+  - 新增 `.github/workflows/release.yml`：推送 `v*` 标签时跨平台构建（Linux/macOS/Windows，amd64/arm64）并生成 SHA256SUMS 与 GitHub Release。
+  - 新增 `.github/dependabot.yml`、`.github/ISSUE_TEMPLATE/bug_report.yml`、`.github/ISSUE_TEMPLATE/feature_request.yml`、`.github/ISSUE_TEMPLATE/config.yml`、`.github/pull_request_template.md`。
+  - 新增 `CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`、`CHANGELOG.md`（0.1.0）。
+  - 修改 `README.md`、`README.en.md`：增加 License 与 CI 徽章、文档索引条目及许可证说明段落。
+- 验证：
+  - `gofmt -l .` 无输出；`go vet ./...` 通过；`go test ./...` 全部通过；`go build ./...` 通过。
+  - 提交并推送后由 GitHub Actions 验证 `ci.yml`；推送 `v0.1.0` 标签触发的 `release.yml` 需在远端运行后确认。
+- 遗留：无。
+
 ## 2026-12-16 17:03 — 管理前端全面国际化（中文 / English）
 - 执行者：Freecode 编码代理
 - 目标：将 `web/` 管理界面所有用户可见文案、提示、占位符、标题、aria-label、确认框、空状态、校验提示与帮助内容改为支持中英双语，并可一键切换、记住选择。

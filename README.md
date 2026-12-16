@@ -6,6 +6,8 @@
 ![SQLite](https://img.shields.io/badge/SQLite-Pure%20Go%20(No%20CGO)-003B57?logo=sqlite&logoColor=white)
 ![Vue 3](https://img.shields.io/badge/Admin%20UI-Vue%203%20Embedded-4FC08D?logo=vuedotjs&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-JSON--RPC%202.0-6E56CF)
+![License](https://img.shields.io/badge/License-MIT-green)
+![CI](https://github.com/SunIBAS/MockServer/actions/workflows/ci.yml/badge.svg)
 
 **Mock Server** 是一个用 Go 编写的单文件本地缓存代理与 Mock 服务，开箱即用、零外部依赖（纯 Go SQLite + 内嵌 Vue 3 管理台）。
 
@@ -750,6 +752,10 @@ mock_server/
 | 文档 | 内容 |
 | --- | --- |
 | [README.en.md](README.en.md) | 英文版项目说明（English README） |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献指南：开发环境、提交前检查与 PR 流程 |
+| [SECURITY.md](SECURITY.md) | 安全策略与漏洞私密报告方式 |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | 社区行为准则（Contributor Covenant 2.1） |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更记录（Keep a Changelog） |
 | [web/ai.md](web/ai.md)（运行期：`/admin/ai.md`） | 面向 AI 代理的完整接口指南：规则 JSON、数据集高级配置、条件场景、轻量日期与能力边界 |
 | [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | 管理界面完整 16 张截图集与重新生成方法 |
 | [AGENT_LOG.md](AGENT_LOG.md) | 逐轮改动记录（目标、文件清单、验证结果与遗留项） |
@@ -762,3 +768,9 @@ mock_server/
 - 请求日志自动保留最近 1000 条并定期修剪；过期缓存由后台每 10 分钟清理一次（启动时亦执行一次）。
 - 缓存与日志展示会自动对常见鉴权头与凭据 Query 参数打码，但响应体与路径仍按明文落盘 SQLite，请勿用于敏感生产数据。
 - 修改 `web/` 前端文件后，必须重新执行 `go build`（或双击 `build-start.bat`）才会嵌入新二进制。
+
+---
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源，Copyright (c) 2026 SunIBAS。欢迎提交 Issue 与 Pull Request，参与方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。

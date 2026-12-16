@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/SunIBAS/MockServer/security/advisories/new
+    about: Report security issues privately; please do not open a public issue.
+  - name: Documentation & help
+    url: https://github.com/SunIBAS/MockServer/blob/master/README.md
+    about: Read the README and the built-in Help page before opening an issue.

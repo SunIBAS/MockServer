@@ -6,6 +6,8 @@
 ![SQLite](https://img.shields.io/badge/SQLite-Pure%20Go%20(No%20CGO)-003B57?logo=sqlite&logoColor=white)
 ![Vue 3](https://img.shields.io/badge/Admin%20UI-Vue%203%20Embedded-4FC08D?logo=vuedotjs&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-JSON--RPC%202.0-6E56CF)
+![License](https://img.shields.io/badge/License-MIT-green)
+![CI](https://github.com/SunIBAS/MockServer/actions/workflows/ci.yml/badge.svg)
 
 **Mock Server** is a single-binary local caching proxy and mock server written in Go—zero external runtime dependencies (pure-Go SQLite + embedded Vue 3 admin UI).
 
@@ -467,7 +469,17 @@ mock_server/
 ## Documentation & Notes
 
 - **[README.md](README.md)** — Full Chinese documentation
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — Development setup, pre-PR checks & pull request process
+- **[SECURITY.md](SECURITY.md)** — Security policy & private vulnerability reporting
+- **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** — Contributor Covenant 2.1
+- **[CHANGELOG.md](CHANGELOG.md)** — Release notes (Keep a Changelog)
 - **[web/ai.md](web/ai.md)** (`/admin/ai.md`) — AI agent integration guide & capability boundaries
 - **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** — Complete 16-screenshot UI gallery
 - **[AGENT_LOG.md](AGENT_LOG.md)** — Per-turn engineering changelog
 - **Notes**: `/admin` is reserved and cannot be used as a rule path prefix. Request logs keep the latest 1,000 entries; expired cache is purged every 10 minutes. Response bodies are stored in plain text in SQLite—do not use for sensitive production data. Rebuild with `go build` after editing files under `web/`.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE), Copyright (c) 2026 SunIBAS. Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for how to get involved.
