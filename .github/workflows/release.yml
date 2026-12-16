@@ -34,7 +34,7 @@ jobs:
             goarch: arm64
             asset: mock_server_windows_arm64.exe
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
