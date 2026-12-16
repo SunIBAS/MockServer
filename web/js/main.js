@@ -3,6 +3,8 @@ import { ui } from './ui.js';
 import {
   state, actions, pageMeta, applyTheme,
 } from './store.js';
+import { i18n, t, toggleLang, applyLang } from './i18n.js';
+import { displayName, localizeSummary } from './utils.js';
 import OverviewView from './views/Overview.js';
 import ConsoleView from './views/Console.js';
 import RulesView from './views/RulesView.js';
@@ -57,6 +59,7 @@ const App = {
     }
 
     onMounted(() => {
+      applyLang();
       applyTheme();
       actions.refreshAll();
     });
@@ -66,28 +69,31 @@ const App = {
     }, { immediate: true });
 
     return {
-      state, actions, meta, currentView, viewKey, nav, go,
-      themeLabel: computed(() => (state.theme === 'dark' ? '切换到浅色' : '切换到深色')),
+      state, actions, meta, currentView, viewKey, nav, go, i18n, toggleLang,
+      themeLabel: computed(() => t(state.theme === 'dark' ? '切换到浅色' : '切换到深色')),
+      langLabel: computed(() => (i18n.lang === 'en' ? t('切换到中文') : '切换到英文')),
+      langShort: computed(() => (i18n.lang === 'en' ? '中文' : 'EN')),
     };
   },
   template: `
   <div class="app-shell">
     <header class="topbar">
-      <button class="brand" @click="go('/overview')" title="回到概览">
+      <button class="brand" @click="go('/overview')" :title="$t('回到概览')">
         <span class="brand-mark"><icon name="zap" :size="18"/></span>
         <span class="brand-copy">
           <strong>Mock Server</strong>
-          <small>缓存代理 · 双请求编排</small>
+          <small>{{ $t('缓存代理 · 双请求编排') }}</small>
         </span>
       </button>
-      <nav class="main-nav" aria-label="主导航">
+      <nav class="main-nav" :aria-label="$t('主导航')">
         <button v-for="item in nav" :key="item.key" class="nav-item" :class="{ active: item.active() }" @click="go(item.path)">
-          <icon :name="item.icon" :size="16"/><span>{{ item.label }}</span>
+          <icon :name="item.icon" :size="16"/><span>{{ $t(item.label) }}</span>
         </button>
       </nav>
       <div class="topbar-actions">
-        <span class="status-pill"><span class="dot dot-live"></span>运行中</span>
-        <button class="btn btn-ghost btn-icon" :title="themeLabel" @click="actions.toggleTheme">
+        <span class="status-pill"><span class="dot dot-live"></span>{{ $t('运行中') }}</span>
+        <button class="btn btn-ghost btn-sm btn-lang" :title="langLabel" :aria-label="langLabel" @click="toggleLang">{{ langShort }}</button>
+        <button class="btn btn-ghost btn-icon" :title="themeLabel" :aria-label="themeLabel" @click="actions.toggleTheme">
           <icon :name="state.theme === 'dark' ? 'sun' : 'moon'" :size="17"/>
         </button>
       </div>
@@ -103,6 +109,9 @@ const App = {
 };
 
 const app = createApp(App);
+app.config.globalProperties.$t = t;
+app.config.globalProperties.$name = displayName;
+app.config.globalProperties.$summary = localizeSummary;
 app.component('icon', Icon);
 for (const [name, comp] of Object.entries(ui)) {
   app.component(name, comp);

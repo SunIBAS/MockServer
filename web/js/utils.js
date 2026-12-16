@@ -1,5 +1,46 @@
 /* 通用格式化与小工具 */
 
+import { t, locale } from './i18n.js';
+
+// 服务端种子数据的展示名（内置分组/规则/库名）在界面上随语言切换，存储值保持不变。
+const BUILTIN_NAME_KEYS = new Set([
+  '示例分组',
+  '内置测试样例',
+  '默认缓存库',
+  '系统库（分组/规则/日志）',
+  '示例：/api/3000/{a}/{b}/{c} → localhost:3000',
+  '内置 · JSON 缓存（GET /json）',
+  '内置 · 回显请求（GET /echo）',
+  '内置 · 回显请求体（POST /echo）',
+  '内置 · SSE 流（GET /sse）',
+  '内置 · 状态码（GET /status/{code}）',
+  '内置 · 慢响应（GET /delay）',
+  '内置 · 二进制响应（GET /binary）',
+  '内置 · 拦截模式（GET /intercept）',
+  '内置 · 失败默认响应（GET /fail）',
+  '内置 · WebSocket 对话（GET /ws）',
+]);
+
+export function displayName(name) {
+  const s = name == null ? '' : String(name);
+  return BUILTIN_NAME_KEYS.has(s) ? t(s) : s;
+}
+
+// 把后端校验报告中固定格式的中文摘要与变量说明转换为当前语言。
+export function localizeSummary(text) {
+  const s = text == null ? '' : String(text);
+  const m = /^(\d+) 个变量，(\d+) 个已映射，(\d+) 个错误$/.exec(s);
+  if (!m) return s;
+  return t('{vars} 个变量，{mapped} 个已映射，{errors} 个错误', { vars: m[1], mapped: m[2], errors: m[3] });
+}
+
+export function localizeServerMessage(text) {
+  const s = text == null ? '' : String(text);
+  const m = /^存在多个捕获来源：(.+)$/.exec(s);
+  if (m) return t('存在多个捕获来源：{sources}', { sources: m[1] });
+  return t(s);
+}
+
 export function uid(prefix = 'r') {
   return prefix + '_' + Math.random().toString(36).slice(2, 10);
 }
@@ -13,7 +54,7 @@ export function fmtBytes(n) {
 }
 
 export function fmtNumber(n) {
-  return new Intl.NumberFormat('zh-CN').format(Number(n || 0));
+  return new Intl.NumberFormat(locale()).format(Number(n || 0));
 }
 
 export function fmtDuration(ms) {
@@ -31,7 +72,7 @@ export function parseDate(ts) {
 export function fmtDate(ts) {
   const d = parseDate(ts);
   if (!d) return ts || '—';
-  return d.toLocaleString('zh-CN', {
+  return d.toLocaleString(locale(), {
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
   });
@@ -40,7 +81,7 @@ export function fmtDate(ts) {
 export function fmtClock(ts) {
   const d = parseDate(ts);
   if (!d) return '—';
-  return d.toLocaleTimeString('zh-CN', { hour12: false });
+  return d.toLocaleTimeString(locale(), { hour12: false });
 }
 
 export function fmtRelative(ts) {
@@ -48,11 +89,11 @@ export function fmtRelative(ts) {
   if (!d) return '—';
   const diff = Date.now() - d.getTime();
   if (diff < 0) return fmtClock(ts);
-  if (diff < 1000) return '刚刚';
-  if (diff < 60_000) return Math.floor(diff / 1000) + ' 秒前';
-  if (diff < 3_600_000) return Math.floor(diff / 60_000) + ' 分钟前';
-  if (diff < 86_400_000) return Math.floor(diff / 3_600_000) + ' 小时前';
-  if (diff < 7 * 86_400_000) return Math.floor(diff / 86_400_000) + ' 天前';
+  if (diff < 1000) return t('刚刚');
+  if (diff < 60_000) return t('{n} 秒前', { n: Math.floor(diff / 1000) });
+  if (diff < 3_600_000) return t('{n} 分钟前', { n: Math.floor(diff / 60_000) });
+  if (diff < 86_400_000) return t('{n} 小时前', { n: Math.floor(diff / 3_600_000) });
+  if (diff < 7 * 86_400_000) return t('{n} 天前', { n: Math.floor(diff / 86_400_000) });
   return fmtDate(ts);
 }
 
@@ -73,14 +114,14 @@ export function statusLabel(status) {
 
 export function cacheMeta(cache) {
   switch ((cache || '').toUpperCase()) {
-    case 'HIT': return { label: 'HIT', text: '命中缓存', cls: 'hit' };
-    case 'MISS': return { label: 'MISS', text: '回源', cls: 'miss' };
-    case 'BYPASS': return { label: 'BYPASS', text: '绕过缓存', cls: 'bypass' };
-    case 'PASS': return { label: 'PASS', text: '未匹配', cls: 'pass' };
-    case 'PASSTHROUGH': return { label: 'PASSTHROUGH', text: '透传回源', cls: 'passthrough' };
-    case 'FALLBACK': return { label: 'FALLBACK', text: '默认响应', cls: 'fallback' };
-    case 'MOCK': return { label: 'MOCK', text: '本地模拟', cls: 'hit' };
-    default: return { label: cache || '—', text: cache || '未知', cls: 'none' };
+    case 'HIT': return { label: 'HIT', text: t('命中缓存'), cls: 'hit' };
+    case 'MISS': return { label: 'MISS', text: t('回源'), cls: 'miss' };
+    case 'BYPASS': return { label: 'BYPASS', text: t('绕过缓存'), cls: 'bypass' };
+    case 'PASS': return { label: 'PASS', text: t('未匹配'), cls: 'pass' };
+    case 'PASSTHROUGH': return { label: 'PASSTHROUGH', text: t('透传回源'), cls: 'passthrough' };
+    case 'FALLBACK': return { label: 'FALLBACK', text: t('默认响应'), cls: 'fallback' };
+    case 'MOCK': return { label: 'MOCK', text: t('本地模拟'), cls: 'hit' };
+    default: return { label: cache || '—', text: cache || t('未知'), cls: 'none' };
   }
 }
 
@@ -92,7 +133,8 @@ export const MODE_META = {
 };
 
 export function modeMeta(mode) {
-  return MODE_META[String(mode || 'normal')] || MODE_META.normal;
+  const m = MODE_META[String(mode || 'normal')] || MODE_META.normal;
+  return { label: t(m.label), short: t(m.short), desc: t(m.desc) };
 }
 
 export function ruleEffectivePath(rule) {
@@ -134,11 +176,11 @@ export function isNoBodyMethod(method) {
 
 export function ttlLabel(ttl) {
   ttl = Number(ttl || 0);
-  if (!ttl) return '永不过期';
-  if (ttl < 60) return ttl + ' 秒';
-  if (ttl < 3600) return Math.round(ttl / 60) + ' 分钟';
-  if (ttl < 86400) return (ttl / 3600).toFixed(ttl % 3600 ? 1 : 0) + ' 小时';
-  return (ttl / 86400).toFixed(1) + ' 天';
+  if (!ttl) return t('永不过期');
+  if (ttl < 60) return t('{n} 秒', { n: ttl });
+  if (ttl < 3600) return t('{n} 分钟', { n: Math.round(ttl / 60) });
+  if (ttl < 86400) return t('{n} 小时', { n: (ttl / 3600).toFixed(ttl % 3600 ? 1 : 0) });
+  return t('{n} 天', { n: (ttl / 86400).toFixed(1) });
 }
 
 export function escapeHTML(s) {

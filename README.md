@@ -1,5 +1,7 @@
 # Mock Server — 双请求模型缓存代理与 AI 友好 Mock 服务
 
+**简体中文** | [English](README.en.md)
+
 ![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Pure%20Go%20(No%20CGO)-003B57?logo=sqlite&logoColor=white)
 ![Vue 3](https://img.shields.io/badge/Admin%20UI-Vue%203%20Embedded-4FC08D?logo=vuedotjs&logoColor=white)
@@ -161,7 +163,7 @@ flowchart TD
 
 ## 界面预览
 
-启动后访问 **`http://127.0.0.1:8080/admin/`**。界面已通过 `go:embed` 内嵌进二进制，无需 Node 或独立静态服务器。
+启动后访问 **`http://127.0.0.1:8080/admin/`**。界面已通过 `go:embed` 内嵌进二进制，无需 Node 或独立静态服务器。管理界面支持中文 / English，点击右上角 **EN / 中文** 即可切换，选择保存在浏览器本地，不会影响规则与数据。
 
 ### 代理、调试与可观测性
 
@@ -747,6 +749,7 @@ mock_server/
 
 | 文档 | 内容 |
 | --- | --- |
+| [README.en.md](README.en.md) | 英文版项目说明（English README） |
 | [web/ai.md](web/ai.md)（运行期：`/admin/ai.md`） | 面向 AI 代理的完整接口指南：规则 JSON、数据集高级配置、条件场景、轻量日期与能力边界 |
 | [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | 管理界面完整 16 张截图集与重新生成方法 |
 | [AGENT_LOG.md](AGENT_LOG.md) | 逐轮改动记录（目标、文件清单、验证结果与遗留项） |

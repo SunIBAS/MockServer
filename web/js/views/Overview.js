@@ -1,4 +1,5 @@
 import { state, actions, pageMeta } from '../store.js';
+import { t } from '../i18n.js';
 import {
   fmtNumber, fmtBytes, fmtClock, fmtRelative, fmtDuration, truncate,
   ruleMethod, ruleUpstreamMethod, ruleUpstreamURL, ttlLabel, countVars,
@@ -36,12 +37,12 @@ export default {
       const s = stats.value;
       const total = totalRequests.value;
       const raw = [
-        { key: 'HIT', label: '命中', value: s.hits || 0, cls: 'seg-hit' },
-        { key: 'MISS', label: '回源', value: s.misses || 0, cls: 'seg-miss' },
-        { key: 'BYPASS', label: '绕过', value: s.bypass || 0, cls: 'seg-bypass' },
-        { key: 'PASS', label: '未匹配', value: s.pass || 0, cls: 'seg-pass' },
-        { key: 'PASSTHROUGH', label: '透传', value: s.passthrough || 0, cls: 'seg-passthrough' },
-        { key: 'FALLBACK', label: '默认响应', value: s.fallback || 0, cls: 'seg-fallback' },
+        { key: 'HIT', label: t('命中'), value: s.hits || 0, cls: 'seg-hit' },
+        { key: 'MISS', label: t('回源'), value: s.misses || 0, cls: 'seg-miss' },
+        { key: 'BYPASS', label: t('绕过'), value: s.bypass || 0, cls: 'seg-bypass' },
+        { key: 'PASS', label: t('未匹配'), value: s.pass || 0, cls: 'seg-pass' },
+        { key: 'PASSTHROUGH', label: t('透传'), value: s.passthrough || 0, cls: 'seg-passthrough' },
+        { key: 'FALLBACK', label: t('默认响应'), value: s.fallback || 0, cls: 'seg-fallback' },
       ];
       return raw.map(x => ({ ...x, pct: total ? (x.value / total) * 100 : 0 }));
     });
@@ -53,7 +54,7 @@ export default {
     }
     function newRule() {
       if (!state.groups.length) {
-        actions.notify('请先创建规则分组，再新建规则', 'error', 3600);
+        actions.notify(t('请先创建规则分组，再新建规则'), 'error', 3600);
         actions.navigate('/rules');
         return;
       }
@@ -84,20 +85,20 @@ export default {
     <section class="overview-hero card">
       <div class="hero-grid-bg"></div>
       <div class="hero-main">
-        <span class="eyebrow"><span class="dot dot-live"></span> 服务运行中 <span class="sep">/</span> <span class="mono">{{ origin }}</span></span>
-        <h2>请求先被编排，再决定是否回源</h2>
-        <p>所有规则归入分组，统一通过 <code class="mono">/redirect/{分组}/路径</code> 访问。匹配 URL、Query、Header 与 Body 后，再按正常 / 透传 / 拦截模式处理响应。</p>
+        <span class="eyebrow"><span class="dot dot-live"></span> {{ $t('服务运行中') }} <span class="sep">/</span> <span class="mono">{{ origin }}</span></span>
+        <h2>{{ $t('请求先被编排，再决定是否回源') }}</h2>
+        <p>{{ $t('所有规则归入分组，统一通过 {path} 访问。匹配 URL、Query、Header 与 Body 后，再按正常 / 透传 / 拦截模式处理响应。', { path: '/redirect/{group}/path' }) }}</p>
         <div class="hero-actions">
-          <button class="btn btn-primary" @click="actions.navigate('/console')"><icon name="terminal" :size="16"/>打开调试台</button>
-          <button class="btn" @click="newRule"><icon name="plus" :size="16"/>新建规则</button>
-          <button class="btn btn-ghost" @click="actions.refreshAll"><icon name="refresh" :size="16"/>刷新数据</button>
+          <button class="btn btn-primary" @click="actions.navigate('/console')"><icon name="terminal" :size="16"/>{{ $t('打开调试台') }}</button>
+          <button class="btn" @click="newRule"><icon name="plus" :size="16"/>{{ $t('新建规则') }}</button>
+          <button class="btn btn-ghost" @click="actions.refreshAll"><icon name="refresh" :size="16"/>{{ $t('刷新数据') }}</button>
         </div>
       </div>
       <div class="hero-score">
         <div class="rate-ring" :style="{ '--rate': hitRate + '%' }">
           <div class="rate-inner">
             <strong>{{ hitRate }}%</strong>
-            <span>缓存命中率</span>
+            <span>{{ $t('缓存命中率') }}</span>
           </div>
         </div>
         <div class="rate-legend">
@@ -110,38 +111,38 @@ export default {
         <div class="hero-stat">
           <span class="stat-icon tone-indigo"><icon name="rules" :size="17"/></span>
           <span class="hero-stat-body">
-            <span class="hero-stat-label">规则总数</span>
+            <span class="hero-stat-label">{{ $t('规则总数') }}</span>
             <span class="hero-stat-value">{{ fmtNumber(stats.rules) }}</span>
-            <span class="hero-stat-sub">{{ enabledRules }} 条启用 · {{ disabledRules }} 条停用</span>
+            <span class="hero-stat-sub">{{ $t('{enabled} 条启用 · {disabled} 条停用', { enabled: enabledRules, disabled: disabledRules }) }}</span>
           </span>
         </div>
         <div class="hero-stat">
           <span class="stat-icon tone-cyan"><icon name="database" :size="17"/></span>
           <span class="hero-stat-body">
-            <span class="hero-stat-label">缓存条目</span>
+            <span class="hero-stat-label">{{ $t('缓存条目') }}</span>
             <span class="hero-stat-value">{{ fmtNumber(stats.entries) }}</span>
-            <span class="hero-stat-sub">{{ fmtBytes(stats.total_bytes) }} 已存储</span>
+            <span class="hero-stat-sub">{{ $t('{size} 已存储', { size: fmtBytes(stats.total_bytes) }) }}</span>
           </span>
         </div>
         <div class="hero-stat">
           <span class="stat-icon tone-amber"><icon name="console" :size="17"/></span>
           <span class="hero-stat-body">
-            <span class="hero-stat-label">请求总数</span>
+            <span class="hero-stat-label">{{ $t('请求总数') }}</span>
             <span class="hero-stat-value">{{ fmtNumber(totalRequests) }}</span>
-            <span class="hero-stat-sub">{{ fmtNumber(stats.passthrough) }} 透传 · {{ fmtNumber(stats.fallback) }} 默认响应</span>
+            <span class="hero-stat-sub">{{ $t('{n} 透传 · {m} 默认响应', { n: fmtNumber(stats.passthrough), m: fmtNumber(stats.fallback) }) }}</span>
           </span>
         </div>
       </div>
 
       <div class="hero-foot">
         <div class="hero-meta">
-          <span>监听 <code class="mono">{{ origin }}</code></span>
-          <span>{{ fmtNumber(stats.groups) }} 个分组</span>
+          <span>{{ $t('监听 {origin}', { origin: origin }) }}</span>
+          <span>{{ $t('{n} 个分组', { n: fmtNumber(stats.groups) }) }}</span>
         </div>
         <div class="hero-fact-actions">
-          <button class="btn btn-sm" @click="actions.navigate('/rules')"><icon name="layers" :size="15"/>管理分组</button>
-          <button class="btn btn-sm" @click="actions.navigate('/cache')"><icon name="database" :size="15"/>管理缓存</button>
-          <button class="btn btn-sm" @click="actions.navigate('/logs')"><icon name="logs" :size="15"/>查看日志</button>
+          <button class="btn btn-sm" @click="actions.navigate('/rules')"><icon name="layers" :size="15"/>{{ $t('管理分组') }}</button>
+          <button class="btn btn-sm" @click="actions.navigate('/cache')"><icon name="database" :size="15"/>{{ $t('管理缓存') }}</button>
+          <button class="btn btn-sm" @click="actions.navigate('/logs')"><icon name="logs" :size="15"/>{{ $t('查看日志') }}</button>
         </div>
       </div>
     </section>
@@ -149,10 +150,10 @@ export default {
     <section class="card cache-composition">
       <header class="card-head">
         <div>
-          <h3>请求构成</h3>
-          <p>最近日志累计的缓存行为分布</p>
+          <h3>{{ $t('请求构成') }}</h3>
+          <p>{{ $t('最近日志累计的缓存行为分布') }}</p>
         </div>
-        <button class="btn btn-ghost btn-sm" @click="actions.navigate('/logs')">查看日志<icon name="arrowRight" :size="14"/></button>
+        <button class="btn btn-ghost btn-sm" @click="actions.navigate('/logs')">{{ $t('查看日志') }}<icon name="arrowRight" :size="14"/></button>
       </header>
       <div class="cache-stack" :class="{ 'is-empty': totalRequests === 0 }">
         <template v-if="totalRequests">
@@ -172,19 +173,19 @@ export default {
       <section class="card recent-card">
         <header class="card-head">
           <div>
-            <h3>最近请求</h3>
-            <p>实时观察命中、回源与未匹配</p>
+            <h3>{{ $t('最近请求') }}</h3>
+            <p>{{ $t('实时观察命中、回源与未匹配') }}</p>
           </div>
           <button class="btn btn-ghost btn-sm" @click="actions.loadLogs({ silent: false })"><icon name="refresh" :size="14" :class="{ spin: state.logsLoading }"/></button>
         </header>
         <div v-if="!recentLogs.length" class="card-empty">
-          <empty-state icon="console" title="还没有请求" description="去调试台构造一个请求，或查看规则示例。">
-            <button class="btn btn-sm btn-primary" @click="actions.navigate('/console')">打开调试台</button>
+          <empty-state icon="console" :title="$t('还没有请求')" :description="$t('去调试台构造一个请求，或查看规则示例。')">
+            <button class="btn btn-sm btn-primary" @click="actions.navigate('/console')">{{ $t('打开调试台') }}</button>
           </empty-state>
         </div>
         <div v-else class="table-wrap compact-table">
           <table class="table recent-table">
-            <thead><tr><th>时间</th><th>请求</th><th>规则</th><th>缓存</th><th>状态</th></tr></thead>
+            <thead><tr><th>{{ $t('时间') }}</th><th>{{ $t('请求') }}</th><th>{{ $t('规则') }}</th><th>{{ $t('缓存') }}</th><th>{{ $t('状态') }}</th></tr></thead>
             <tbody>
               <tr v-for="l in recentLogs" :key="l.id">
                 <td class="muted nowrap">{{ fmtClock(l.ts) }}</td>
@@ -194,7 +195,7 @@ export default {
                     <span class="mono ellipsis" :title="logPath(l)">{{ truncate(logPath(l), 42) }}</span>
                   </div>
                 </td>
-                <td class="ellipsis" :title="l.rule_name">{{ l.rule_name || '—' }}</td>
+                <td class="ellipsis" :title="$name(l.rule_name)">{{ $name(l.rule_name) || '—' }}</td>
                 <td><cache-badge :cache="l.cache"/></td>
                 <td><status-badge :status="l.status"/></td>
               </tr>
@@ -206,21 +207,21 @@ export default {
       <section class="card rules-mini-card">
         <header class="card-head">
           <div>
-            <h3>规则概览</h3>
-            <p>按优先级与缓存量排序</p>
+            <h3>{{ $t('规则概览') }}</h3>
+            <p>{{ $t('按优先级与缓存量排序') }}</p>
           </div>
-          <button class="btn btn-ghost btn-sm" @click="actions.navigate('/rules')">全部规则<icon name="arrowRight" :size="14"/></button>
+          <button class="btn btn-ghost btn-sm" @click="actions.navigate('/rules')">{{ $t('全部规则') }}<icon name="arrowRight" :size="14"/></button>
         </header>
         <div v-if="!topRules.length" class="card-empty">
-          <empty-state icon="rules" title="还没有规则" description="创建第一条规则，把本地请求映射到真实上游。">
-            <button class="btn btn-sm btn-primary" @click="actions.navigate('/rules/new')">新建规则</button>
+          <empty-state icon="rules" :title="$t('还没有规则')" :description="$t('创建第一条规则，把本地请求映射到真实上游。')">
+            <button class="btn btn-sm btn-primary" @click="actions.navigate('/rules/new')">{{ $t('新建规则') }}</button>
           </empty-state>
         </div>
         <div v-else class="mini-rule-list">
           <button v-for="r in topRules" :key="r.id" class="mini-rule" @click="openRule(r)">
             <span class="mini-rule-dot" :class="{ off: !r.enabled }"></span>
             <span class="mini-rule-body">
-              <span class="mini-rule-title">{{ r.name }}</span>
+              <span class="mini-rule-title">{{ $name(r.name) }}</span>
               <span class="mini-rule-route">
                 <method-badge :method="ruleMethod(r)"/>
                 <span class="mono">{{ r.mock?.path || r.local_path || '/' }}</span>
@@ -228,8 +229,8 @@ export default {
             </span>
             <span class="mini-rule-side">
               <span v-if="r.cache_enabled" class="tiny-chip"><icon name="database" :size="12"/>{{ ttlLabel(r.cache_ttl) }}</span>
-              <span class="muted small">{{ countVars(r) }} 变量</span>
-              <span class="muted small">{{ r.entry_count || 0 }} 缓存</span>
+              <span class="muted small">{{ $t('{n} 变量', { n: countVars(r) }) }}</span>
+              <span class="muted small">{{ $t('{n} 缓存', { n: r.entry_count || 0 }) }}</span>
             </span>
           </button>
         </div>
@@ -238,19 +239,19 @@ export default {
       <section class="card error-card">
         <header class="card-head">
           <div>
-            <h3>需要关注</h3>
-            <p>最近带错误信息的请求</p>
+            <h3>{{ $t('需要关注') }}</h3>
+            <p>{{ $t('最近带错误信息的请求') }}</p>
           </div>
           <span v-if="errorLogs.length" class="badge badge-red">{{ errorLogs.length }}</span>
         </header>
         <div v-if="!errorLogs.length" class="card-empty small-empty">
-          <div class="all-good"><icon name="checkCircle" :size="19"/><span>最近没有错误请求</span></div>
+          <div class="all-good"><icon name="checkCircle" :size="19"/><span>{{ $t('最近没有错误请求') }}</span></div>
         </div>
         <div v-else class="error-list">
           <div v-for="l in errorLogs" :key="l.id" class="error-item">
             <status-badge :status="l.status"/>
             <div class="error-copy">
-              <strong>{{ l.rule_name || '未匹配规则' }}</strong>
+              <strong>{{ $name(l.rule_name) || $t('未匹配规则') }}</strong>
               <span class="mono">{{ truncate(logPath(l), 64) }}</span>
               <em>{{ truncate(l.error, 90) }}</em>
             </div>

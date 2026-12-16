@@ -1,5 +1,6 @@
 import { cacheMeta, methodClass, statusClass, highlightJSON, isJSON, prettyJSON, fmtBytes } from './utils.js';
 import { state, actions } from './store.js';
+import { t } from './i18n.js';
 
 const { computed, onMounted, onBeforeUnmount, watch } = window.Vue;
 
@@ -37,12 +38,12 @@ export const EmptyState = {
   name: 'EmptyState',
   props: {
     icon: { type: String, default: 'layers' },
-    title: { type: String, default: '暂无数据' },
+    title: { type: String, default: '' },
     description: { type: String, default: '' },
   },
   template: `<div class="empty-state">
     <div class="empty-icon"><icon :name="icon" :size="26"/></div>
-    <h3>{{ title }}</h3>
+    <h3>{{ title || $t('暂无数据') }}</h3>
     <p v-if="description">{{ description }}</p>
     <div class="empty-actions"><slot/></div>
   </div>`,
@@ -62,14 +63,14 @@ export const CopyButton = {
   name: 'CopyButton',
   props: {
     text: { type: [String, Number], default: '' },
-    label: { type: String, default: '内容' },
+    label: { type: String, default: '' },
     iconOnly: { type: Boolean, default: false },
-    title: { type: String, default: '复制' },
+    title: { type: String, default: '' },
   },
   setup(props) {
     const copied = window.Vue.ref(false);
     async function doCopy() {
-      const ok = await actions.copyToClipboard(props.text, props.label);
+      const ok = await actions.copyToClipboard(props.text, props.label || t('内容'));
       if (ok) {
         copied.value = true;
         setTimeout(() => { copied.value = false; }, 1400);
@@ -77,8 +78,8 @@ export const CopyButton = {
     }
     return { copied, doCopy };
   },
-  template: `<button class="btn btn-ghost" :class="iconOnly ? 'btn-icon' : 'btn-sm'" :title="title" @click.stop="doCopy">
-    <icon :name="copied ? 'check' : 'copy'" :size="15"/><span v-if="!iconOnly">{{ copied ? '已复制' : label }}</span>
+  template: `<button class="btn btn-ghost" :class="iconOnly ? 'btn-icon' : 'btn-sm'" :title="title || $t('复制')" @click.stop="doCopy">
+    <icon :name="copied ? 'check' : 'copy'" :size="15"/><span v-if="!iconOnly">{{ copied ? $t('已复制') : (label || $t('内容')) }}</span>
   </button>`,
 };
 
@@ -87,7 +88,7 @@ export const JsonBlock = {
   props: {
     text: { type: [String, Number], default: '' },
     contentType: { type: String, default: '' },
-    emptyText: { type: String, default: '（空）' },
+    emptyText: { type: String, default: '' },
     pretty: { type: Boolean, default: true },
     maxHeight: { type: String, default: '' },
     showLineNumbers: { type: Boolean, default: false },
@@ -103,7 +104,7 @@ export const JsonBlock = {
     style() { return this.maxHeight ? { maxHeight: this.maxHeight } : {}; },
   },
   template: `<div class="json-block" :style="style">
-    <div v-if="!raw" class="json-empty">{{ emptyText }}</div>
+    <div v-if="!raw" class="json-empty">{{ emptyText || $t('（空）') }}</div>
     <pre v-else-if="json" class="code"><code v-html="html"></code></pre>
     <pre v-else class="code">{{ body }}</pre>
   </div>`,
@@ -126,7 +127,7 @@ export const Toasts = {
             <icon :name="t.type === 'error' ? 'xCircle' : t.type === 'warning' ? 'alert' : t.type === 'info' ? 'info' : 'checkCircle'" :size="17"/>
           </span>
           <span class="toast-msg">{{ t.message }}</span>
-          <button class="toast-close" @click="dismiss(t.id)" aria-label="关闭"><icon name="close" :size="14"/></button>
+          <button class="toast-close" @click="dismiss(t.id)" :aria-label="$t('关闭')"><icon name="close" :size="14"/></button>
         </div>
       </transition-group>
     </div>
@@ -157,9 +158,9 @@ export const ConfirmDialog = {
           <p>{{ data.message }}</p>
         </div>
         <div class="modal-actions">
-          <button class="btn" @click="$emit('close', false)">{{ data.cancelText || '取消' }}</button>
+          <button class="btn" @click="$emit('close', false)">{{ data.cancelText || $t('取消') }}</button>
           <button class="btn" :class="data.danger ? 'btn-danger' : 'btn-primary'" @click="$emit('close', true)">
-            {{ data.okText || '确认' }}
+            {{ data.okText || $t('确认') }}
           </button>
         </div>
       </div>
@@ -194,7 +195,7 @@ export const SideDrawer = {
               <h2>{{ title }}</h2>
               <p v-if="subtitle">{{ subtitle }}</p>
             </div>
-            <button class="btn btn-ghost btn-icon" @click="$emit('close')" title="关闭"><icon name="close"/></button>
+            <button class="btn btn-ghost btn-icon" @click="$emit('close')" :title="$t('关闭')"><icon name="close"/></button>
           </header>
           <div class="drawer-body"><slot></slot></div>
           <footer v-if="$slots.footer" class="drawer-foot"><slot name="footer"></slot></footer>

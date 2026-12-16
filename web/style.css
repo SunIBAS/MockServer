@@ -107,6 +107,7 @@ p { margin: 0; }
 .nav-item:hover { background: var(--bg-soft); color: var(--text); }
 .nav-item.active { background: var(--primary-soft); color: var(--primary); }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
+.btn-lang { min-width: 44px; padding: 5px 9px; font-size: 12px; font-weight: 650; letter-spacing: .02em; }
 .status-pill {
   display: inline-flex; align-items: center; gap: 7px;
   border: 1px solid var(--border); border-radius: 999px;

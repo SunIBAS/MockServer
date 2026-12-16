@@ -4,6 +4,36 @@ AI/代理每轮修改的项目记录。最新一条在最上方，只追加、�
 
 <!-- 新记录插入到本行下方 -->
 
+## 2026-12-16 17:03 — 管理前端全面国际化（中文 / English）
+- 执行者：Freecode 编码代理
+- 目标：将 `web/` 管理界面所有用户可见文案、提示、占位符、标题、aria-label、确认框、空状态、校验提示与帮助内容改为支持中英双语，并可一键切换、记住选择。
+- 改动：
+  - 新增 `web/js/i18n.js`：轻量国际化模块，中文源文案作为 key，支持 `{name}` 参数插值、`localStorage` 持久化语言选择（`mockserver.lang.v1`）、`t/getLang/setLang/toggleLang/applyLang/locale`。
+  - 新增 `web/js/i18n.en.js`：英文词典（约 1580 条 key）。
+  - 修改 `web/index.html`、`web/style.css`、`web/js/main.js`：顶部栏新增 `EN / 中文` 切换按钮与样式；按路由更新 `document.title`；注册全局 `$t`、`$name`、`$summary`；`<html lang>` 随语言更新。
+  - 修改 `web/js/api.js`、`web/js/ui.js`、`web/js/store.js`、`web/js/utils.js`：错误提示、复制提示、确认框默认文案、状态/模式/缓存文案、日期与数字格式化接入 i18n；新增内置样例名称展示翻译 `displayName` 与校验摘要/变量说明本地化 `localizeSummary`/`localizeServerMessage`。
+  - 修改全部视图 `web/js/views/Overview.js`、`Console.js`、`RulesView.js`、`RuleEditor.js`、`DatasetsView.js`、`RelationsView.js`、`PromptsView.js`、`CacheView.js`、`LogsView.js`、`SettingsView.js`、`HelpView.js`：模板与 JS 逻辑中的全部界面文案、toast、确认框、空状态、表头、按钮、tab、drawer、modal、placeholder、title、aria-label、校验信息与帮助页 FAQ 均接入 `$t`/`t`；动态常量（模式、操作、模板字段、路由模板、内置样例元数据）在渲染时翻译；内置分组/规则/库名在只读展示处按当前语言显示。
+  - 修改 `README.md`、`README.en.md`：补充管理界面中英文切换说明。
+- 验证：
+  - 全部 `web/js`（除第三方 `vue.global.prod.js`）执行 `node --check` 通过；`node --check web/js/i18n.en.js` 通过。
+  - 词典静态校验：dict 1582 / used 1409 / dup 0 / missing 0；动态常量校验 help 97 项 missing 0；全部渲染常量缺失项为数据示例本身。
+  - `gofmt -l .` 无输出；`go vet ./...` 通过；`go test ./...` 全部包通过；`go build ./...` 通过；`go build -o bin\mock_server.exe .` 通过。
+  - 使用隔离临时实例（`127.0.0.1:18089` 与临时 `system.db`）和无头 Chrome 逐页扫描 `#/overview`、`#/prompts`、`#/console`、`#/rules`、`#/rules/new`、`#/datasets`、`#/relations`、`#/cache`、`#/logs`、`#/settings`、`#/help`、内置规则编辑器与导出弹窗：中文模式页面正常；切换到英文后仅保留语言按钮文字、帮助页实际内置样例载荷/日志示例等数据文本，控制台无异常、无 `undefined`；语言切换按钮实时生效并持久化。临时实例与无头浏览器已停止并清理。
+- 遗留：
+  - 后端接口返回的动态校验错误/API 错误正文保持服务端中文（前端已处理固定格式校验摘要、无分组提示与内置名称）；如需全英文错误信息需另做后端多语言。
+  - 本次改动未自动 `git commit`。
+
+## 2026-12-16 16:03 — 新增英文版 README.en.md 并添加中英文互跳入口
+- 执行者：Freecode 编码代理
+- 目标：提供英文版文档 `README.en.md`，并在中文 `README.md` 顶部增加跳转入口。
+- 改动：
+  - 新增 `README.en.md`：完整英文版项目介绍，包含 4 张英文 Mermaid 图、10 张管理界面截图与全部核心功能说明。
+  - 修改 `README.md`：顶部新增 `**简体中文** | [English](README.en.md)` 语言切换入口，并在「文档索引」表格中补充英文版入口。
+- 验证：
+  - 校验 `README.en.md` 中引用的 10 张 `docs/screenshots/*.png` 图片路径全部存在。
+  - 使用 Node 脚本校验 `README.md` 与 `README.en.md` 的 Markdown 内部锚点及本地文件链接全部通过。
+- 遗留：无。
+
 ## 2026-12-16 15:13 — 整理项目、完善 .gitignore 与重写图文并茂 README.md
 - 执行者：Freecode 编码代理
 - 目标：整理项目格式与忽略规则，补充新页面截图，重写一份清晰准确且图文并茂的完整 `README.md`。

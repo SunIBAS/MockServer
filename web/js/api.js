@@ -1,5 +1,7 @@
 /* 管理 API 与调试请求 */
 
+import { t } from './i18n.js';
+
 const BASE = 'api';
 
 /* 管理端令牌：启动时若带了 -admin-token（或 MOCK_ADMIN_TOKEN），
@@ -32,7 +34,7 @@ let tokenPrompted = false;
 function promptAdminToken() {
   if (tokenPrompted) return false;
   tokenPrompted = true;
-  const input = window.prompt('管理端已启用令牌，请输入启动参数 -admin-token（或环境变量 MOCK_ADMIN_TOKEN）的值：');
+  const input = window.prompt(t('管理端已启用令牌，请输入启动参数 -admin-token（或环境变量 MOCK_ADMIN_TOKEN）的值：'));
   if (!input || !input.trim()) return false;
   setAdminToken(input);
   return true;
@@ -56,7 +58,7 @@ async function request(path, { method = 'GET', body, headers } = {}) {
   try {
     res = await fetch(BASE + path, init);
   } catch (e) {
-    throw new Error('无法连接管理接口：' + e.message);
+    throw new Error(t('无法连接管理接口：{msg}', { msg: e.message }));
   }
   if (res.status === 401 && promptAdminToken()) {
     return request(path, { method, body, headers });
@@ -161,7 +163,7 @@ export const api = {
         body: JSON.stringify(payload),
       });
     } catch (e) {
-      throw new Error('无法连接管理接口：' + e.message);
+      throw new Error(t('无法连接管理接口：{msg}', { msg: e.message }));
     }
     if (!res.ok) {
       let msg = `HTTP ${res.status}`;
@@ -179,7 +181,7 @@ export const api = {
         body: file,
       });
     } catch (e) {
-      throw new Error('无法连接管理接口：' + e.message);
+      throw new Error(t('无法连接管理接口：{msg}', { msg: e.message }));
     }
     const text = await res.text();
     let data = null;
@@ -212,7 +214,7 @@ export async function sendRequest({ method, url, headers, body }) {
   try {
     res = await fetch(url, init);
   } catch (e) {
-    const err = new Error(e.message || '请求失败');
+    const err = new Error(e.message || t('请求失败'));
     err.network = true;
     err.duration = performance.now() - t0;
     throw err;

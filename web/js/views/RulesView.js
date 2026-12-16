@@ -1,8 +1,9 @@
 import { state, actions } from '../store.js';
 import { api } from '../api.js';
+import { t } from '../i18n.js';
 import {
   fmtBytes, truncate, ruleMethod, ruleUpstreamMethod, ruleUpstreamURL, ttlLabel, countVars, fmtRelative,
-  modeMeta, ruleEffectivePath,
+  modeMeta, ruleEffectivePath, displayName,
 } from '../utils.js';
 
 const { computed, reactive, ref, onMounted } = window.Vue;
@@ -171,7 +172,7 @@ export default {
     }
     function groupLabel(rule) {
       const g = groupOf(rule);
-      return g ? g.name : '未分组';
+      return g ? displayName(g.name) : t('未分组');
     }
 
     function isWSRule(rule) {
@@ -181,7 +182,7 @@ export default {
     function wsSummary(rule) {
       const n = ((rule.ws && rule.ws.groups) || []).length;
       if (!isWSRule(rule)) return 'WebSocket';
-      return n ? 'WebSocket · ' + n + ' 组' : 'WebSocket';
+      return n ? t('WebSocket · {n} 组', { n }) : 'WebSocket';
     }
     function edit(rule) {
       actions.navigate('/rules/' + encodeURIComponent(rule.id));
@@ -204,7 +205,7 @@ export default {
     }
     async function remove(rule) {
       if (rule.builtin) {
-        actions.notify('内置测试样例不允许删除，可在编辑器中停用', 'info', 3600);
+        actions.notify(t('内置测试样例不允许删除，可在编辑器中停用'), 'info', 3600);
         return;
       }
       await actions.deleteRule(rule);
@@ -217,7 +218,7 @@ export default {
     }
     function newRule(g) {
       if (!state.groups.length) {
-        actions.notify('请先创建规则分组，再新建规则', 'info', 3600);
+        actions.notify(t('请先创建规则分组，再新建规则'), 'info', 3600);
         openCreateGroup();
         return;
       }
@@ -229,10 +230,10 @@ export default {
     function startRuleInGroup(g) {
       newRule(g);
     }
-    function selectTemplate(t) {
-      pickerTemplate.value = t.key;
+    function selectTemplate(tpl) {
+      pickerTemplate.value = tpl.key;
       // 只在用户还没填名称时带上模板名，避免覆盖已输入的内容。
-      if (t.key !== 'blank' && !pickerName.value.trim()) pickerName.value = t.label;
+      if (tpl.key !== 'blank' && !pickerName.value.trim()) pickerName.value = t(tpl.label);
     }
     function confirmNewRule() {
       const name = pickerName.value.trim();
@@ -251,7 +252,7 @@ export default {
 
     function openDuplicate(rule) {
       duplicateSrc.value = rule;
-      duplicateName.value = (rule.name || '规则') + ' 副本';
+      duplicateName.value = t('{name} 副本', { name: displayName(rule.name) || t('规则') });
       duplicateURL.value = ruleUpstreamURL(rule);
       duplicateError.value = '';
       duplicateOpen.value = true;
@@ -267,7 +268,7 @@ export default {
       // 留空或保持原值表示沿用源规则地址，属于正常复用方式。
       if (!url || duplicateURLSame.value) return '';
       if (!/^https?:\/\/[^/?#\s]+/i.test(url)) {
-        return '请输入完整 URL，需以 http:// 或 https:// 开头并包含主机';
+        return t('请输入完整 URL，需以 http:// 或 https:// 开头并包含主机');
       }
       return '';
     }
@@ -320,9 +321,9 @@ export default {
       if (groupModalMode.value === 'create' && !groupSlugTouched.value) groupForm.slug = slugify(groupForm.name);
     }
     function validateGroup() {
-      if (!groupForm.name.trim()) return '请填写分组名称';
+      if (!groupForm.name.trim()) return t('请填写分组名称');
       if (!/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(groupForm.slug)) {
-        return '分组标识只能使用小写字母、数字和中划线，长度 1-40';
+        return t('分组标识只能使用小写字母、数字和中划线，长度 1-40');
       }
       return '';
     }
@@ -339,7 +340,7 @@ export default {
         const nextCacheDbId = groupForm.cache_db_id || '';
         const changingBind = groupModalMode.value === 'edit' && nextCacheDbId !== origCacheDbId;
         if (changingBind && state.migration) {
-          groupError.value = '有未完成的缓存迁移，请先到「设置」页恢复完成，再改绑分组';
+          groupError.value = t('有未完成的缓存迁移，请先到「设置」页恢复完成，再改绑分组');
           return;
         }
         let migrated = false;
@@ -348,7 +349,7 @@ export default {
             || { id: groupForm.id, name: groupForm.name, cache_db_id: origCacheDbId };
           migrated = await actions.migrateGroupCache(g, nextCacheDbId);
           if (!migrated) {
-            groupError.value = '切换缓存库未完成（已取消或失败），分组未保存；可在「设置」页查看迁移状态并恢复';
+            groupError.value = t('切换缓存库未完成（已取消或失败），分组未保存；可在「设置」页查看迁移状态并恢复');
             return;
           }
         }
@@ -364,9 +365,9 @@ export default {
           closeGroupModal();
         } else if (migrated) {
           // 迁移已改绑成功，只是名称/标识没保存：提示不要重复改绑，只改文本后重试。
-          groupError.value = '缓存已迁移并改绑成功，但分组名称/标识未保存；请只修改名称或标识后重新保存（不要再改绑）';
+          groupError.value = t('缓存已迁移并改绑成功，但分组名称/标识未保存；请只修改名称或标识后重新保存（不要再改绑）');
         } else {
-          groupError.value = '保存失败，请检查分组标识是否已被占用';
+          groupError.value = t('保存失败，请检查分组标识是否已被占用');
         }
       } finally {
         groupSaving.value = false;
@@ -444,7 +445,7 @@ export default {
         for (const r of picked) ruleIds.push(r.id);
       }
       if (!groupIds.length && !ruleIds.length) {
-        actions.notify('请至少选择一个分组或规则', 'error');
+        actions.notify(t('请至少选择一个分组或规则'), 'error');
         return;
       }
       packBusy.value = true;
@@ -471,7 +472,10 @@ export default {
     }
 
     function datasetOpLabel(op) {
-      const map = { list: 'list 列表', get: 'get 详情', create: 'create 创建', update: 'update 更新', patch: 'patch 局部更新', delete: 'delete 删除', batch_delete: 'batch_delete 批量删除' };
+      const map = {
+        list: t('list 列表'), get: t('get 详情'), create: t('create 创建'), update: t('update 更新'),
+        patch: t('patch 局部更新'), delete: t('delete 删除'), batch_delete: t('batch_delete 批量删除'),
+      };
       return map[op] || op || '—';
     }
 
@@ -510,17 +514,17 @@ export default {
       const d = datasetInfo(r);
       if (!d || !String(d.name || '').trim()) return;
       const ok = await actions.askConfirm(
-        `数据集「${d.name}」当前不存在。按规则所属分组重建一个空数据集（主键 id，种子模板 []）？字段规则、约定等高级配置需之后再通过 AI 或数据集配置补全。`,
-        { title: '按规则重建数据集', okText: '重建' },
+        t('数据集「{name}」当前不存在。按规则所属分组重建一个空数据集（主键 id，种子模板 []）？字段规则、约定等高级配置需之后再通过 AI 或数据集配置补全。', { name: d.name }),
+        { title: t('按规则重建数据集'), okText: t('重建') },
       );
       if (!ok) return;
       datasetBusy[r.id] = true;
       try {
         await api.createDataset({ group_id: r.group_id || '', name: d.name, id_field: 'id', seed_template: [] });
-        actions.notify(`数据集「${d.name}」已重建`, 'success');
+        actions.notify(t('数据集「{name}」已重建', { name: d.name }), 'success');
         await Promise.all([loadDatasets(), actions.loadRules({ silent: true })]);
       } catch (e) {
-        actions.notify('重建失败：' + e.message, 'error', 4800);
+        actions.notify(t('重建失败：{msg}', { msg: e.message }), 'error', 4800);
       } finally {
         datasetBusy[r.id] = false;
       }
@@ -559,52 +563,52 @@ export default {
   <div class="view rules-view scroll-view">
     <header class="view-head">
       <div>
-        <span class="eyebrow">分组与路由</span>
-        <h2>规则</h2>
-        <p>规则归属于分组，入口为 <code class="mono">/redirect/{分组}/{规则路径}</code>。在这里管理分组、规则与缓存策略。</p>
+        <span class="eyebrow">{{ $t('分组与路由') }}</span>
+        <h2>{{ $t('规则') }}</h2>
+        <p>{{ $t('规则归属于分组，入口为') }} <code class="mono">{{ $t('/redirect/{分组}/{规则路径}') }}</code>{{ $t('。在这里管理分组、规则与缓存策略。') }}</p>
       </div>
       <div class="view-actions">
-        <button class="btn" @click="actions.loadRules({ silent: false })"><icon name="refresh" :size="16" :class="{ spin: state.rulesLoading }"/>刷新</button>
-        <button class="btn" @click="openExport" :disabled="packBusy"><icon name="download" :size="16"/>导出</button>
-        <button class="btn" @click="triggerImport" :disabled="packBusy"><icon name="upload" :size="16"/>{{ packBusy ? '处理中…' : '导入' }}</button>
+        <button class="btn" @click="actions.loadRules({ silent: false })"><icon name="refresh" :size="16" :class="{ spin: state.rulesLoading }"/>{{ $t('刷新') }}</button>
+        <button class="btn" @click="openExport" :disabled="packBusy"><icon name="download" :size="16"/>{{ $t('导出') }}</button>
+        <button class="btn" @click="triggerImport" :disabled="packBusy"><icon name="upload" :size="16"/>{{ packBusy ? $t('处理中…') : $t('导入') }}</button>
         <input ref="importInput" type="file" class="hidden-file" accept=".pack,application/json,application/octet-stream" @change="onImportFile">
-        <button class="btn" @click="openCreateGroup"><icon name="layers" :size="16"/>新建分组</button>
-        <button class="btn btn-primary" @click="newRule()"><icon name="plus" :size="16"/>新建规则</button>
+        <button class="btn" @click="openCreateGroup"><icon name="layers" :size="16"/>{{ $t('新建分组') }}</button>
+        <button class="btn btn-primary" @click="newRule()"><icon name="plus" :size="16"/>{{ $t('新建规则') }}</button>
       </div>
     </header>
 
     <section class="group-board card">
       <header class="group-board-head">
         <div>
-          <span class="eyebrow">入口组织</span>
-          <h3>分组</h3>
-          <p class="muted small">点击分组可筛选其下的规则；每条规则都必须归属一个分组。</p>
+          <span class="eyebrow">{{ $t('入口组织') }}</span>
+          <h3>{{ $t('分组') }}</h3>
+          <p class="muted small">{{ $t('点击分组可筛选其下的规则；每条规则都必须归属一个分组。') }}</p>
         </div>
-        <span class="muted small">{{ state.groups.length }} 个分组 · {{ counts.all }} 条规则</span>
+        <span class="muted small">{{ $t('{groups} 个分组 · {rules} 条规则', { groups: state.groups.length, rules: counts.all }) }}</span>
       </header>
       <div v-if="state.groupsError" class="alert alert-error"><icon name="alert" :size="16"/><span>{{ state.groupsError }}</span></div>
       <div v-if="!state.groups.length" class="pane-empty">
-        <span>还没有分组。创建第一个分组后即可新建规则。</span>
-        <button class="btn btn-sm btn-primary" @click="openCreateGroup"><icon name="plus" :size="14"/>创建分组</button>
+        <span>{{ $t('还没有分组。创建第一个分组后即可新建规则。') }}</span>
+        <button class="btn btn-sm btn-primary" @click="openCreateGroup"><icon name="plus" :size="14"/>{{ $t('创建分组') }}</button>
       </div>
       <div v-else class="group-strip">
         <button type="button" class="group-tile group-tile-all" :class="{ active: !state.rulesGroup }" @click="state.rulesGroup = ''">
-          <span class="group-tile-copy"><strong>全部分组</strong><code class="mono">/redirect/*</code></span>
+          <span class="group-tile-copy"><strong>{{ $t('全部分组') }}</strong><code class="mono">/redirect/*</code></span>
           <span class="badge badge-muted">{{ counts.all }}</span>
         </button>
         <article v-for="g in state.groups" :key="g.id" class="group-tile" :class="{ active: state.rulesGroup === g.id }">
-          <button type="button" class="group-tile-main" @click="selectGroup(g)" :title="'筛选 ' + g.name">
-            <span class="group-tile-avatar">{{ (g.name || g.slug || '?').slice(0, 1).toUpperCase() }}</span>
+          <button type="button" class="group-tile-main" @click="selectGroup(g)" :title="$t('筛选 {name}', { name: $name(g.name) })">
+            <span class="group-tile-avatar">{{ ($name(g.name) || g.slug || '?').slice(0, 1).toUpperCase() }}</span>
             <span class="group-tile-copy">
-              <strong>{{ g.name }}</strong>
+              <strong>{{ $name(g.name) }}</strong>
               <code class="mono" :title="prefixOf(g)">{{ prefixOf(g) }}</code>
             </span>
             <span class="badge badge-muted">{{ g.rule_count || 0 }}</span>
           </button>
           <div class="group-tile-actions">
-            <button type="button" title="在此分组新建规则" @click="startRuleInGroup(g)"><icon name="plus" :size="14"/></button>
-            <button type="button" title="编辑分组" @click="openEditGroup(g)"><icon name="edit" :size="14"/></button>
-            <button type="button" title="删除分组（需先移走规则）" @click="removeGroup(g)" :disabled="g.rule_count > 0"><icon name="trash" :size="14"/></button>
+            <button type="button" :title="$t('在此分组新建规则')" @click="startRuleInGroup(g)"><icon name="plus" :size="14"/></button>
+            <button type="button" :title="$t('编辑分组')" @click="openEditGroup(g)"><icon name="edit" :size="14"/></button>
+            <button type="button" :title="$t('删除分组（需先移走规则）')" @click="removeGroup(g)" :disabled="g.rule_count > 0"><icon name="trash" :size="14"/></button>
           </div>
         </article>
       </div>
@@ -613,30 +617,30 @@ export default {
     <div class="filter-bar card">
       <div class="search-box">
         <icon name="search" :size="16"/>
-        <input v-model="search" class="search-input" placeholder="搜索名称、路径、上游地址…">
-        <button v-if="search" class="search-clear" @click="search = ''" title="清空"><icon name="close" :size="13"/></button>
+        <input v-model="search" class="search-input" :placeholder="$t('搜索名称、路径、上游地址…')">
+        <button v-if="search" class="search-clear" @click="search = ''" :title="$t('清空')"><icon name="close" :size="13"/></button>
       </div>
       <select v-model="state.rulesGroup" class="select select-sm">
-        <option value="">全部分组</option>
-        <option v-for="g in state.groups" :key="g.id" :value="g.id">{{ g.name }}（/{{ g.slug }}）</option>
+        <option value="">{{ $t('全部分组') }}</option>
+        <option v-for="g in state.groups" :key="g.id" :value="g.id">{{ $name(g.name) }}{{ $t('（/{slug}）', { slug: g.slug }) }}</option>
       </select>
       <div class="filter-pills">
-        <button :class="{ active: filter === 'all' }" @click="filter = 'all'">全部 <span>{{ counts.all }}</span></button>
-        <button :class="{ active: filter === 'enabled' }" @click="filter = 'enabled'">启用 <span>{{ counts.enabled }}</span></button>
-        <button :class="{ active: filter === 'disabled' }" @click="filter = 'disabled'">停用 <span>{{ counts.disabled }}</span></button>
-        <button :class="{ active: filter === 'cached' }" @click="filter = 'cached'">缓存 <span>{{ counts.cached }}</span></button>
-        <button v-if="counts.invalid" :class="{ active: filter === 'invalid' }" @click="filter = 'invalid'">需修复 <span>{{ counts.invalid }}</span></button>
-        <button v-if="counts.legacy" :class="{ active: filter === 'legacy' }" @click="filter = 'legacy'">旧格式 <span>{{ counts.legacy }}</span></button>
+        <button :class="{ active: filter === 'all' }" @click="filter = 'all'">{{ $t('全部') }} <span>{{ counts.all }}</span></button>
+        <button :class="{ active: filter === 'enabled' }" @click="filter = 'enabled'">{{ $t('启用') }} <span>{{ counts.enabled }}</span></button>
+        <button :class="{ active: filter === 'disabled' }" @click="filter = 'disabled'">{{ $t('停用') }} <span>{{ counts.disabled }}</span></button>
+        <button :class="{ active: filter === 'cached' }" @click="filter = 'cached'">{{ $t('缓存') }} <span>{{ counts.cached }}</span></button>
+        <button v-if="counts.invalid" :class="{ active: filter === 'invalid' }" @click="filter = 'invalid'">{{ $t('需修复') }} <span>{{ counts.invalid }}</span></button>
+        <button v-if="counts.legacy" :class="{ active: filter === 'legacy' }" @click="filter = 'legacy'">{{ $t('旧格式') }} <span>{{ counts.legacy }}</span></button>
       </div>
-      <span class="muted small filter-count">{{ filtered.length }} 条</span>
+      <span class="muted small filter-count">{{ $t('{n} 条', { n: filtered.length }) }}</span>
     </div>
 
     <div class="scroll-region">
     <div class="notice notice-info">
       <icon name="braces" :size="17"/>
       <div>
-        <strong>变量语法：<code>\${变量名}</code> · 入口统一走 <code>/redirect/</code></strong>
-        <span>本服务侧负责捕获，上游侧负责使用。每个上游变量都必须能在本服务侧找到唯一来源；仅用于匹配的变量请开启“仅匹配变量”。</span>
+        <strong>{{ $t('变量语法：') }}<code>{{ $t('\${变量名}') }}</code> · {{ $t('入口统一走') }} <code>/redirect/</code></strong>
+        <span>{{ $t('本服务侧负责捕获，上游侧负责使用。每个上游变量都必须能在本服务侧找到唯一来源；仅用于匹配的变量请开启“仅匹配变量”。') }}</span>
       </div>
     </div>
 
@@ -647,32 +651,32 @@ export default {
     <loading-block v-if="state.rulesLoading && !state.rules.length" :rows="4"/>
 
     <div v-else-if="!filtered.length" class="card empty-card">
-      <empty-state v-if="!state.rules.length" icon="rules" title="还没有规则" description="规则把本地路径映射到上游地址，并决定缓存策略。新建时可以选一个现成模板，不用从空白开始。">
-        <button class="btn btn-primary" @click="newRule()"><icon name="plus" :size="16"/>新建规则</button>
-        <button class="btn" @click="actions.navigate('/help')"><icon name="book" :size="16"/>查看帮助与内置示例</button>
+      <empty-state v-if="!state.rules.length" icon="rules" :title="$t('还没有规则')" :description="$t('规则把本地路径映射到上游地址，并决定缓存策略。新建时可以选一个现成模板，不用从空白开始。')">
+        <button class="btn btn-primary" @click="newRule()"><icon name="plus" :size="16"/>{{ $t('新建规则') }}</button>
+        <button class="btn" @click="actions.navigate('/help')"><icon name="book" :size="16"/>{{ $t('查看帮助与内置示例') }}</button>
       </empty-state>
-      <empty-state v-else icon="search" title="没有匹配的规则" description="换一个关键词，或清空筛选条件。">
-        <button class="btn" @click="resetFilters">清空筛选</button>
+      <empty-state v-else icon="search" :title="$t('没有匹配的规则')" :description="$t('换一个关键词，或清空筛选条件。')">
+        <button class="btn" @click="resetFilters">{{ $t('清空筛选') }}</button>
       </empty-state>
     </div>
 
     <div v-else class="rule-list">
       <article v-for="r in filtered" :key="r.id" class="rule-card card" :class="{ disabled: !r.enabled }">
         <div class="rule-left">
-          <label class="switch" :class="{ on: r.enabled }" :title="r.enabled ? '停用规则' : '启用规则'">
+          <label class="switch" :class="{ on: r.enabled }" :title="r.enabled ? $t('停用规则') : $t('启用规则')">
             <input type="checkbox" :checked="r.enabled" @change="toggle(r)">
             <span></span>
           </label>
         </div>
         <div class="rule-main">
           <div class="rule-title-row">
-            <h3>{{ r.name }}</h3>
-            <span v-if="r.builtin" class="badge badge-info" title="内置测试样例：不允许删除，可停用或修改参数"><icon name="shield" :size="12"/>内置</span>
-            <span class="group-chip" :title="'入口 /redirect/' + (r.group_slug || '')">
+            <h3>{{ $name(r.name) }}</h3>
+            <span v-if="r.builtin" class="badge badge-info" :title="$t('内置测试样例：不允许删除，可停用或修改参数')"><icon name="shield" :size="12"/>{{ $t('内置') }}</span>
+            <span class="group-chip" :title="$t('入口 /redirect/{slug}', { slug: r.group_slug || '' })">
               <icon name="layers" :size="12"/>{{ groupLabel(r) }}
               <code v-if="r.group_slug" class="mono">/{{ r.group_slug }}</code>
             </span>
-            <div class="mode-switch" role="group" aria-label="运行模式">
+            <div class="mode-switch" role="group" :aria-label="$t('运行模式')">
               <button v-for="m in MODE_KEYS" :key="m" type="button"
                 class="mode-option" :class="['mode-' + m, { active: (r.mode || 'normal') === m }]"
                 :aria-pressed="(r.mode || 'normal') === m" :title="modeMeta(m).desc"
@@ -680,23 +684,23 @@ export default {
                 {{ modeMeta(m).label }}
               </button>
             </div>
-            <span v-if="r.legacy" class="badge badge-amber" title="旧格式规则会保留兼容字段">旧格式</span>
-            <span v-if="r.priority" class="badge badge-muted">优先级 {{ r.priority }}</span>
-            <span v-if="r.cache_enabled" class="badge badge-green"><icon name="database" :size="12"/>缓存 · {{ ttlLabel(r.cache_ttl) }}</span>
-            <span v-else class="badge badge-muted">不缓存</span>
+            <span v-if="r.legacy" class="badge badge-amber" :title="$t('旧格式规则会保留兼容字段')">{{ $t('旧格式') }}</span>
+            <span v-if="r.priority" class="badge badge-muted">{{ $t('优先级 {n}', { n: r.priority }) }}</span>
+            <span v-if="r.cache_enabled" class="badge badge-green"><icon name="database" :size="12"/>{{ $t('缓存 · {ttl}', { ttl: ttlLabel(r.cache_ttl) }) }}</span>
+            <span v-else class="badge badge-muted">{{ $t('不缓存') }}</span>
             <button type="button" class="ws-chip" :class="{ on: isWSRule(r) }"
-              :title="isWSRule(r) ? '这是一条 WebSocket 规则，点击编辑对话组' : '点击标记为 WebSocket：自动改用透传并录制对话组'"
+              :title="isWSRule(r) ? $t('这是一条 WebSocket 规则，点击编辑对话组') : $t('点击标记为 WebSocket：自动改用透传并录制对话组')"
               @click="markWS(r)">
               <icon name="zap" :size="12"/>{{ wsSummary(r) }}
             </button>
-            <span v-if="datasetMissing(r)" class="badge badge-red" title="规则绑定的数据集不存在，请求时会返回 DATASET_NOT_FOUND">
-              <icon name="alert" :size="12"/>数据集缺失
+            <span v-if="datasetMissing(r)" class="badge badge-red" :title="$t('规则绑定的数据集不存在，请求时会返回 DATASET_NOT_FOUND')">
+              <icon name="alert" :size="12"/>{{ $t('数据集缺失') }}
             </span>
-            <span v-if="r.valid === false" class="badge badge-red" :title="r.validation_summary || '规则校验未通过'">
-              <icon name="xCircle" :size="12"/>{{ r.validation_errors || 0 }} 个错误
+            <span v-if="r.valid === false" class="badge badge-red" :title="$summary(r.validation_summary) || $t('规则校验未通过')">
+              <icon name="xCircle" :size="12"/>{{ $t('{n} 个错误', { n: r.validation_errors || 0 }) }}
             </span>
-            <span v-else-if="r.validation_warnings" class="badge badge-amber" :title="r.validation_summary || '存在校验警告'">
-              <icon name="alert" :size="12"/>{{ r.validation_warnings }} 个警告
+            <span v-else-if="r.validation_warnings" class="badge badge-amber" :title="$summary(r.validation_summary) || $t('存在校验警告')">
+              <icon name="alert" :size="12"/>{{ $t('{n} 个警告', { n: r.validation_warnings }) }}
             </span>
           </div>
 
@@ -708,19 +712,19 @@ export default {
             <span class="route-arrow"><icon name="arrowRight" :size="15"/></span>
             <span v-if="(r.mode || 'normal') === 'intercept'" class="route-side intercept-side">
               <icon name="database" :size="14"/>
-              <span>仅读缓存 · 未命中返回默认响应</span>
+              <span>{{ $t('仅读缓存 · 未命中返回默认响应') }}</span>
             </span>
             <span v-else-if="(r.mode || 'normal') === 'mock'" class="route-side intercept-side">
               <icon name="zap" :size="14"/>
-              <span v-if="r.mock_response?.dataset">数据集 CRUD · {{ r.mock_response.dataset.name }} ({{ r.mock_response.dataset.op }})</span>
-              <span v-else>本地模板模拟 · {{ r.cache_enabled ? '落盘缓存' : '实时生成' }}</span>
+              <span v-if="r.mock_response?.dataset">{{ $t('数据集 CRUD · {name} ({op})', { name: r.mock_response.dataset.name, op: r.mock_response.dataset.op }) }}</span>
+              <span v-else>{{ r.cache_enabled ? $t('本地模板模拟 · 落盘缓存') : $t('本地模板模拟 · 实时生成') }}</span>
               <select v-if="r.mock_response?.scenarios?.length"
                 class="input"
                 style="height:24px;padding:0 6px;font-size:12px;width:auto;margin-left:6px"
                 :value="r.mock_response.active_scenario || ''"
-                title="切换当前生效的模拟场景"
+                :title="$t('切换当前生效的模拟场景')"
                 @change="actions.setRuleMockScenario(r, $event.target.value)">
-                <option value="">默认响应 ({{ r.mock_response.status || 200 }})</option>
+                <option value="">{{ $t('默认响应 ({status})', { status: r.mock_response.status || 200 }) }}</option>
                 <option v-for="sc in r.mock_response.scenarios" :key="sc.id" :value="sc.id">
                   {{ sc.name || sc.id }} ({{ sc.status || 200 }})
                 </option>
@@ -734,37 +738,37 @@ export default {
 
           <div v-if="(r.mode || 'normal') === 'mock' && r.mock_response?.dataset || (r.mode || 'normal') === 'mock' && r.mock_response?.scenarios?.length" class="rule-meta-row" style="flex-wrap:wrap;gap:6px;margin-top:6px">
             <template v-if="r.mock_response?.dataset">
-              <span class="badge badge-info"><icon name="database" :size="12"/>数据集 {{ r.mock_response.dataset.name }}</span>
-              <span class="badge badge-muted">操作 {{ datasetOpLabel(r.mock_response.dataset.op) }}</span>
-              <span class="badge badge-muted">信封 {{ r.mock_response.dataset.envelope || 'data' }}</span>
-              <span class="badge badge-muted">主键参数 {{ r.mock_response.dataset.id_param || 'id' }}</span>
-              <span v-if="r.mock_response.dataset.default_size" class="badge badge-muted">默认每页 {{ r.mock_response.dataset.default_size }}</span>
-              <span v-if="r.mock_response.dataset.filter_fields?.length" class="badge badge-muted">可过滤 {{ r.mock_response.dataset.filter_fields.join(', ') }}</span>
+              <span class="badge badge-info"><icon name="database" :size="12"/>{{ $t('数据集 {name}', { name: r.mock_response.dataset.name }) }}</span>
+              <span class="badge badge-muted">{{ $t('操作 {op}', { op: datasetOpLabel(r.mock_response.dataset.op) }) }}</span>
+              <span class="badge badge-muted">{{ $t('信封 {name}', { name: r.mock_response.dataset.envelope || 'data' }) }}</span>
+              <span class="badge badge-muted">{{ $t('主键参数 {name}', { name: r.mock_response.dataset.id_param || 'id' }) }}</span>
+              <span v-if="r.mock_response.dataset.default_size" class="badge badge-muted">{{ $t('默认每页 {n}', { n: r.mock_response.dataset.default_size }) }}</span>
+              <span v-if="r.mock_response.dataset.filter_fields?.length" class="badge badge-muted">{{ $t('可过滤 {fields}', { fields: r.mock_response.dataset.filter_fields.join(', ') }) }}</span>
               <button v-if="datasetMissing(r)" type="button" class="btn btn-sm" :disabled="datasetBusy[r.id]" @click="recreateDataset(r)">
-                <icon name="plus" :size="13"/>{{ datasetBusy[r.id] ? '重建中…' : '按规则重建数据集' }}
+                <icon name="plus" :size="13"/>{{ datasetBusy[r.id] ? $t('重建中…') : $t('按规则重建数据集') }}
               </button>
-              <button type="button" class="btn btn-ghost btn-sm" @click="actions.navigate('/datasets')"><icon name="eye" :size="13"/>查看数据集配置与数据</button>
+              <button type="button" class="btn btn-ghost btn-sm" @click="actions.navigate('/datasets')"><icon name="eye" :size="13"/>{{ $t('查看数据集配置与数据') }}</button>
             </template>
-            <span v-if="r.mock_response?.scenarios?.length" class="badge badge-muted">命名场景 {{ r.mock_response.scenarios.length }} 个（{{ r.mock_response.scenarios.map(s => s.id + '→' + (s.status || 200)).join('，') }}）</span>
+            <span v-if="r.mock_response?.scenarios?.length" class="badge badge-muted">{{ $t('命名场景 {n} 个（{list}）', { n: r.mock_response.scenarios.length, list: r.mock_response.scenarios.map(s => s.id + '→' + (s.status || 200)).join($t('，')) }) }}</span>
           </div>
 
           <div class="rule-meta-row">
-            <span><icon name="braces" :size="13"/>{{ r.var_count ?? countVars(r) }} 变量</span>
-            <span><icon name="database" :size="13"/>{{ r.entry_count || 0 }} 条缓存</span>
+            <span><icon name="braces" :size="13"/>{{ $t('{n} 变量', { n: r.var_count ?? countVars(r) }) }}</span>
+            <span><icon name="database" :size="13"/>{{ $t('{n} 条缓存', { n: r.entry_count || 0 }) }}</span>
             <span><icon name="layers" :size="13"/>{{ fmtBytes(r.total_size) }}</span>
-            <span v-if="r.spec_warning" class="meta-warn" :title="r.spec_warning"><icon name="alert" :size="13"/>配置警告</span>
-            <span class="meta-updated">更新于 {{ fmtRelative(r.updated_at) }}</span>
+            <span v-if="r.spec_warning" class="meta-warn" :title="r.spec_warning"><icon name="alert" :size="13"/>{{ $t('配置警告') }}</span>
+            <span class="meta-updated">{{ $t('更新于 {time}', { time: fmtRelative(r.updated_at) }) }}</span>
           </div>
           <div v-if="r.spec_warning" class="rule-warning">{{ r.spec_warning }}</div>
         </div>
 
         <div class="rule-actions">
-          <button class="btn btn-sm" @click="tryRule(r)" :disabled="r.legacy && !r.mock"><icon name="play" :size="14"/>试用</button>
-          <button class="btn btn-sm" @click="edit(r)" :disabled="r.legacy && !r.mock"><icon name="edit" :size="14"/>编辑</button>
-          <button class="btn btn-ghost btn-icon btn-sm" title="复制规则" @click="openDuplicate(r)"><icon name="copy" :size="15"/></button>
-          <button class="btn btn-ghost btn-icon btn-sm" title="清空该规则缓存" @click="clearCache(r)" :disabled="!r.entry_count"><icon name="trash" :size="15"/></button>
-          <button v-if="!r.builtin" class="btn btn-ghost btn-icon btn-sm danger-hover" title="删除规则" @click="remove(r)"><icon name="close" :size="15"/></button>
-          <span v-else class="builtin-lock" title="内置测试样例不允许删除"><icon name="shield" :size="15"/></span>
+          <button class="btn btn-sm" @click="tryRule(r)" :disabled="r.legacy && !r.mock"><icon name="play" :size="14"/>{{ $t('试用') }}</button>
+          <button class="btn btn-sm" @click="edit(r)" :disabled="r.legacy && !r.mock"><icon name="edit" :size="14"/>{{ $t('编辑') }}</button>
+          <button class="btn btn-ghost btn-icon btn-sm" :title="$t('复制规则')" @click="openDuplicate(r)"><icon name="copy" :size="15"/></button>
+          <button class="btn btn-ghost btn-icon btn-sm" :title="$t('清空该规则缓存')" @click="clearCache(r)" :disabled="!r.entry_count"><icon name="trash" :size="15"/></button>
+          <button v-if="!r.builtin" class="btn btn-ghost btn-icon btn-sm danger-hover" :title="$t('删除规则')" @click="remove(r)"><icon name="close" :size="15"/></button>
+          <span v-else class="builtin-lock" :title="$t('内置测试样例不允许删除')"><icon name="shield" :size="15"/></span>
         </div>
       </article>
     </div>
@@ -775,45 +779,45 @@ export default {
         <div class="modal-panel card" role="dialog" aria-modal="true">
           <header class="modal-panel-head">
             <div>
-              <span class="eyebrow">规则入口</span>
-              <h3>{{ groupModalMode === 'create' ? '新建分组' : '编辑分组' }}</h3>
+              <span class="eyebrow">{{ $t('规则入口') }}</span>
+              <h3>{{ groupModalMode === 'create' ? $t('新建分组') : $t('编辑分组') }}</h3>
             </div>
-            <button class="btn btn-ghost btn-icon" @click="closeGroupModal" title="关闭"><icon name="close" :size="16"/></button>
+            <button class="btn btn-ghost btn-icon" @click="closeGroupModal" :title="$t('关闭')"><icon name="close" :size="16"/></button>
           </header>
           <div class="modal-panel-body">
             <label class="field">
-              <span>分组名称</span>
-              <input v-model="groupForm.name" class="input" placeholder="例如：重庆项目" @input="onGroupNameInput">
+              <span>{{ $t('分组名称') }}</span>
+              <input v-model="groupForm.name" class="input" :placeholder="$t('例如：重庆项目')" @input="onGroupNameInput">
             </label>
             <label class="field">
-              <span>分组标识 <em>用于 /redirect/{标识}</em></span>
-              <input v-model="groupForm.slug" class="input mono" placeholder="例如：chongqing" spellcheck="false"
+              <span>{{ $t('分组标识') }} <em>{{ $t('用于 /redirect/{标识}') }}</em></span>
+              <input v-model="groupForm.slug" class="input mono" :placeholder="$t('例如：chongqing')" spellcheck="false"
                 @input="groupSlugTouched = true">
-              <small class="field-hint">小写字母、数字和中划线，长度 1-40；创建后可修改，旧入口随即失效。</small>
+              <small class="field-hint">{{ $t('小写字母、数字和中划线，长度 1-40；创建后可修改，旧入口随即失效。') }}</small>
             </label>
             <label class="field">
-              <span>描述 <em>可选</em></span>
-              <textarea v-model="groupForm.description" class="input" rows="3" placeholder="这个分组下的规则用于…"></textarea>
+              <span>{{ $t('描述') }} <em>{{ $t('可选') }}</em></span>
+              <textarea v-model="groupForm.description" class="input" rows="3" :placeholder="$t('这个分组下的规则用于…')"></textarea>
             </label>
             <label class="field">
-              <span>缓存库 <em>整组统一使用一个 SQLite；留空用默认库</em></span>
+              <span>{{ $t('缓存库') }} <em>{{ $t('整组统一使用一个 SQLite；留空用默认库') }}</em></span>
               <select v-model="groupForm.cache_db_id" class="input" :disabled="!!state.migration">
-                <option value="">默认缓存库</option>
-                <option v-for="d in cacheDBOptions" :key="d.id" :value="d.id">{{ d.name }}{{ d.is_default ? '（默认）' : '' }} — {{ d.path }}</option>
+                <option value="">{{ $t('默认缓存库') }}</option>
+                <option v-for="d in cacheDBOptions" :key="d.id" :value="d.id">{{ $name(d.name) }}{{ d.is_default ? $t('（默认）') : '' }} — {{ d.path }}</option>
               </select>
-              <small class="field-hint">编辑时改绑会先预览并确认，再整组迁移缓存；新建分组可直接选库。库可在「设置」页新建（任意磁盘路径）。</small>
-              <small v-if="state.migration" class="field-hint">有未完成的迁移，改绑已暂时禁用：请先到「设置」页恢复完成。</small>
+              <small class="field-hint">{{ $t('编辑时改绑会先预览并确认，再整组迁移缓存；新建分组可直接选库。库可在「设置」页新建（任意磁盘路径）。') }}</small>
+              <small v-if="state.migration" class="field-hint">{{ $t('有未完成的迁移，改绑已暂时禁用：请先到「设置」页恢复完成。') }}</small>
             </label>
             <div class="group-path-preview">
-              <span class="muted tiny">示例入口</span>
-              <code class="mono">/redirect/{{ groupForm.slug || '分组标识' }}/api/user</code>
+              <span class="muted tiny">{{ $t('示例入口') }}</span>
+              <code class="mono">/redirect/{{ groupForm.slug || $t('分组标识') }}/api/user</code>
             </div>
             <div v-if="groupError" class="alert alert-error"><icon name="alert" :size="16"/><span>{{ groupError }}</span></div>
           </div>
           <footer class="modal-panel-foot">
-            <button class="btn" @click="closeGroupModal">取消</button>
+            <button class="btn" @click="closeGroupModal">{{ $t('取消') }}</button>
             <button class="btn btn-primary" :disabled="groupSaving" @click="saveGroup">
-              <icon name="check" :size="15"/>{{ groupSaving ? '保存中…' : '保存' }}
+              <icon name="check" :size="15"/>{{ groupSaving ? $t('保存中…') : $t('保存') }}
             </button>
           </footer>
         </div>
@@ -823,58 +827,58 @@ export default {
         <div class="modal-panel pack-panel card" role="dialog" aria-modal="true">
           <header class="modal-panel-head">
             <div>
-              <span class="eyebrow">数据迁移</span>
-              <h3>导出 redirect.pack</h3>
+              <span class="eyebrow">{{ $t('数据迁移') }}</span>
+              <h3>{{ $t('导出 redirect.pack') }}</h3>
             </div>
-            <button class="btn btn-ghost btn-icon" @click="closeExport" title="关闭"><icon name="close" :size="16"/></button>
+            <button class="btn btn-ghost btn-icon" @click="closeExport" :title="$t('关闭')"><icon name="close" :size="16"/></button>
           </header>
           <div class="modal-panel-body">
-            <p class="muted small">默认全选所有分组与规则；导出内容包含规则配置、缓存响应体、SSE 间隔与缓存版本副本。</p>
+            <p class="muted small">{{ $t('默认全选所有分组与规则；导出内容包含规则配置、缓存响应体、SSE 间隔与缓存版本副本。') }}</p>
             <div class="pack-toolbar">
-              <button class="btn btn-sm" @click="packSelectAll(true)">全选</button>
-              <button class="btn btn-sm" @click="packSelectAll(false)">清空</button>
+              <button class="btn btn-sm" @click="packSelectAll(true)">{{ $t('全选') }}</button>
+              <button class="btn btn-sm" @click="packSelectAll(false)">{{ $t('清空') }}</button>
               <button class="btn btn-sm" @click="packExpandAll">
                 <icon :name="packAllExpanded ? 'chevronUp' : 'chevronDown'" :size="13"/>
-                {{ packAllExpanded ? '折叠全部' : '展开全部' }}
+                {{ packAllExpanded ? $t('折叠全部') : $t('展开全部') }}
               </button>
-              <span class="pack-summary">已选 <strong>{{ packGroupCount }}</strong> 个分组 · <strong>{{ packRuleCount }}</strong> 条规则</span>
+              <span class="pack-summary">{{ $t('已选') }} <strong>{{ packGroupCount }}</strong> {{ $t('个分组 ·') }} <strong>{{ packRuleCount }}</strong> {{ $t('条规则') }}</span>
             </div>
             <div class="pack-tree">
               <div v-for="g in packGroups" :key="g.id" class="pack-group" :class="{ open: packExpanded[g.id] }">
                 <div class="pack-group-head">
                   <button type="button" class="pack-toggle" :class="{ open: packExpanded[g.id] }"
-                    :disabled="!g.rules.length" @click="togglePackExpand(g)" title="展开 / 折叠">
+                    :disabled="!g.rules.length" @click="togglePackExpand(g)" :title="$t('展开 / 折叠')">
                     <icon name="chevronRight" :size="14"/>
                   </button>
-                  <label class="pack-check" title="选择该分组">
+                  <label class="pack-check" :title="$t('选择该分组')">
                     <input type="checkbox" :checked="packGroupChecked(g)" :indeterminate="packGroupPartial(g)"
                       @change="togglePackGroup(g)">
                   </label>
                   <button type="button" class="pack-group-title" :disabled="!g.rules.length" @click="togglePackExpand(g)">
-                    <strong>{{ g.name }}</strong>
+                    <strong>{{ $name(g.name) }}</strong>
                     <code class="mono">/{{ g.slug }}</code>
                   </button>
-                  <span class="pack-count">{{ g.rules.length ? packGroupPicked(g) + '/' + g.rules.length : '空分组' }}</span>
+                  <span class="pack-count">{{ g.rules.length ? packGroupPicked(g) + '/' + g.rules.length : $t('空分组') }}</span>
                 </div>
                 <div v-if="g.rules.length && packExpanded[g.id]" class="pack-rules">
                   <label v-for="r in g.rules" :key="r.id" class="pack-rule">
                     <input type="checkbox" :checked="!!packSel.rules[r.id]" @change="togglePackRule(g, r)">
-                    <span class="pack-rule-name">{{ r.name }}</span>
+                    <span class="pack-rule-name">{{ $name(r.name) }}</span>
                     <code v-if="r.local_path" class="mono pack-rule-path">{{ r.local_path }}</code>
                     <span class="pack-rule-cache" :class="{ empty: !r.entry_count }">
-                      {{ r.entry_count ? r.entry_count + ' 条缓存' : '无缓存' }}
+                      {{ r.entry_count ? $t('{n} 条缓存', { n: r.entry_count }) : $t('无缓存') }}
                     </span>
                   </label>
                 </div>
               </div>
-              <p v-if="!packGroups.length" class="muted small">还没有分组可导出。</p>
+              <p v-if="!packGroups.length" class="muted small">{{ $t('还没有分组可导出。') }}</p>
             </div>
           </div>
           <footer class="modal-panel-foot">
-            <button class="btn" @click="closeExport" :disabled="packBusy">取消</button>
+            <button class="btn" @click="closeExport" :disabled="packBusy">{{ $t('取消') }}</button>
             <button class="btn btn-primary" :disabled="packBusy || (!packGroupCount && !packRuleCount)" @click="confirmExport">
               <icon :name="packBusy ? 'refresh' : 'download'" :size="15" :class="{ spin: packBusy }"/>
-              {{ packBusy ? '打包中…' : '导出 redirect.pack' }}
+              {{ packBusy ? $t('打包中…') : $t('导出 redirect.pack') }}
             </button>
           </footer>
         </div>
@@ -884,38 +888,38 @@ export default {
         <div class="modal-panel card" role="dialog" aria-modal="true">
           <header class="modal-panel-head">
             <div>
-              <span class="eyebrow">复制规则</span>
-              <h3>创建规则副本</h3>
+              <span class="eyebrow">{{ $t('复制规则') }}</span>
+              <h3>{{ $t('创建规则副本') }}</h3>
             </div>
-            <button class="btn btn-ghost btn-icon" @click="closeDuplicate" title="关闭"><icon name="close" :size="16"/></button>
+            <button class="btn btn-ghost btn-icon" @click="closeDuplicate" :title="$t('关闭')"><icon name="close" :size="16"/></button>
           </header>
           <div class="modal-panel-body">
-            <p class="muted small">保留原规则的全部分组、路径、变量与缓存策略；缓存条目不会复制。</p>
+            <p class="muted small">{{ $t('保留原规则的全部分组、路径、变量与缓存策略；缓存条目不会复制。') }}</p>
             <label class="field">
-              <span>副本名称</span>
+              <span>{{ $t('副本名称') }}</span>
               <input v-model="duplicateName" class="input" maxlength="80" spellcheck="false"
-                placeholder="例如：用户详情接口 副本" autofocus @keyup.enter="confirmDuplicate">
+                :placeholder="$t('例如：用户详情接口 副本')" autofocus @keyup.enter="confirmDuplicate">
             </label>
             <label class="field">
-              <span>副本上游 URL <em>可留空沿用</em></span>
+              <span>{{ $t('副本上游 URL') }} <em>{{ $t('可留空沿用') }}</em></span>
               <input v-model="duplicateURL" class="input mono" spellcheck="false"
-                placeholder="留空则沿用源规则的上游地址" @input="duplicateError = ''">
+                :placeholder="$t('留空则沿用源规则的上游地址')" @input="duplicateError = ''">
               <p v-if="duplicateURLSame" class="field-hint">
-                保持原样：副本沿用源规则的上游地址，适合换个分组或改名做对照。<button class="link-btn" @click="duplicateURL = ''">清空</button>
+                {{ $t('保持原样：副本沿用源规则的上游地址，适合换个分组或改名做对照。') }}<button class="link-btn" @click="duplicateURL = ''">{{ $t('清空') }}</button>
               </p>
-              <p v-else class="field-hint">会覆盖副本的上游主机、路径与 Query，mock 匹配路径保持不变。</p>
+              <p v-else class="field-hint">{{ $t('会覆盖副本的上游主机、路径与 Query，mock 匹配路径保持不变。') }}</p>
             </label>
             <div v-if="duplicateError" class="alert alert-error"><icon name="alert" :size="16"/><span>{{ duplicateError }}</span></div>
             <div v-if="duplicateSrc" class="group-path-preview">
-              <span class="muted tiny">规则入口</span>
+              <span class="muted tiny">{{ $t('规则入口') }}</span>
               <code class="mono">{{ ruleEffectivePath(duplicateSrc) }}</code>
             </div>
           </div>
           <footer class="modal-panel-foot">
-            <button class="btn" @click="closeDuplicate">取消</button>
+            <button class="btn" @click="closeDuplicate">{{ $t('取消') }}</button>
             <button class="btn btn-primary" :disabled="duplicateSaving || !duplicateName.trim()" @click="confirmDuplicate">
               <icon :name="duplicateSaving ? 'refresh' : 'copy'" :size="15" :class="{ spin: duplicateSaving }"/>
-              {{ duplicateSaving ? '复制中…' : '创建副本' }}
+              {{ duplicateSaving ? $t('复制中…') : $t('创建副本') }}
             </button>
           </footer>
         </div>
@@ -925,54 +929,54 @@ export default {
         <div class="modal-panel card" role="dialog" aria-modal="true">
           <header class="modal-panel-head">
             <div>
-              <span class="eyebrow">新建规则</span>
-              <h3>命名并选择分组</h3>
+              <span class="eyebrow">{{ $t('新建规则') }}</span>
+              <h3>{{ $t('命名并选择分组') }}</h3>
             </div>
-            <button class="btn btn-ghost btn-icon" @click="pickerOpen = false" title="关闭"><icon name="close" :size="16"/></button>
+            <button class="btn btn-ghost btn-icon" @click="pickerOpen = false" :title="$t('关闭')"><icon name="close" :size="16"/></button>
           </header>
           <div class="modal-panel-body">
             <div class="template-block">
               <div class="template-head">
-                <strong>从模板开始 <em>可选</em></strong>
-                <span class="muted small">模板只填常用默认值，进入编辑器后都能改</span>
+                <strong>{{ $t('从模板开始') }} <em>{{ $t('可选') }}</em></strong>
+                <span class="muted small">{{ $t('模板只填常用默认值，进入编辑器后都能改') }}</span>
               </div>
               <div class="template-grid">
-                <button v-for="t in RULE_TEMPLATES" :key="t.key" type="button" class="template-card"
-                  :class="{ active: pickerTemplate === t.key }" @click="selectTemplate(t)">
-                  <span class="template-icon"><icon :name="t.icon" :size="16"/></span>
+                <button v-for="tpl in RULE_TEMPLATES" :key="tpl.key" type="button" class="template-card"
+                  :class="{ active: pickerTemplate === tpl.key }" @click="selectTemplate(tpl)">
+                  <span class="template-icon"><icon :name="tpl.icon" :size="16"/></span>
                   <span class="template-copy">
-                    <strong>{{ t.label }}</strong>
-                    <small>{{ t.desc }}</small>
+                    <strong>{{ $t(tpl.label) }}</strong>
+                    <small>{{ $t(tpl.desc) }}</small>
                   </span>
-                  <span v-if="pickerTemplate === t.key" class="template-check"><icon name="check" :size="13"/></span>
+                  <span v-if="pickerTemplate === tpl.key" class="template-check"><icon name="check" :size="13"/></span>
                 </button>
               </div>
             </div>
             <label class="field">
-              <span>规则名称</span>
-              <input v-model="pickerName" class="input" maxlength="80" placeholder="例如：用户详情接口" autofocus
+              <span>{{ $t('规则名称') }}</span>
+              <input v-model="pickerName" class="input" maxlength="80" :placeholder="$t('例如：用户详情接口')" autofocus
                 spellcheck="false" @keyup.enter="confirmNewRule">
             </label>
-            <p class="muted small">一条规则同时描述两件事：<strong>本服务请求</strong>（客户端如何调用）与<strong>上游请求</strong>（服务如何转发），两侧用 <code class="mono">\${变量名}</code> 关联。规则入口为 <code class="mono">/redirect/{所选分组标识}/{规则路径}</code>。</p>
+            <p class="muted small">{{ $t('一条规则同时描述两件事：') }}<strong>{{ $t('本服务请求') }}</strong>{{ $t('（客户端如何调用）与') }}<strong>{{ $t('上游请求') }}</strong>{{ $t('（服务如何转发），两侧用') }} <code class="mono">{{ $t('\${变量名}') }}</code> {{ $t('关联。规则入口为') }} <code class="mono">{{ $t('/redirect/{所选分组标识}/{规则路径}') }}</code>{{ $t('。') }}</p>
             <div class="picker-list">
               <label v-for="g in state.groups" :key="g.id" class="picker-item" :class="{ active: pickerGroup === g.id }">
                 <input type="radio" name="rule-group" :value="g.id" v-model="pickerGroup">
                 <span class="picker-icon"><icon name="layers" :size="16"/></span>
                 <span class="picker-copy">
-                  <strong>{{ g.name }}</strong>
+                  <strong>{{ $name(g.name) }}</strong>
                   <code class="mono">/redirect/{{ g.slug }}/…</code>
                 </span>
-                <span class="badge badge-muted">{{ g.rule_count || 0 }} 条</span>
+                <span class="badge badge-muted">{{ $t('{n} 条', { n: g.rule_count || 0 }) }}</span>
               </label>
             </div>
             <button class="add-row" @click="pickerOpen = false; openCreateGroup()">
-              <icon name="plus" :size="14"/>管理或新建分组
+              <icon name="plus" :size="14"/>{{ $t('管理或新建分组') }}
             </button>
           </div>
           <footer class="modal-panel-foot">
-            <button class="btn" @click="pickerOpen = false">取消</button>
+            <button class="btn" @click="pickerOpen = false">{{ $t('取消') }}</button>
             <button class="btn btn-primary" :disabled="!pickerGroup || !pickerName.trim()" @click="confirmNewRule">
-              <icon name="arrowRight" :size="15"/>进入编辑器
+              <icon name="arrowRight" :size="15"/>{{ $t('进入编辑器') }}
             </button>
           </footer>
         </div>

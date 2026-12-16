@@ -1,6 +1,7 @@
 import { state, actions } from '../store.js';
+import { t } from '../i18n.js';
 
-const { ref, onMounted, onBeforeUnmount } = window.Vue;
+const { ref, computed, onMounted, onBeforeUnmount } = window.Vue;
 
 const SECTIONS = [
   { id: 'start', label: '快速开始' },
@@ -276,6 +277,17 @@ export default {
   setup() {
     const active = ref('start');
     let observer = null;
+    const sections = computed(() => SECTIONS.map(s => ({ ...s, label: t(s.label) })));
+    const samples = computed(() => SAMPLES.map(s => ({
+      ...s,
+      title: t(s.title),
+      ruleLabel: t(s.rule),
+      upstream: t(s.upstream),
+      cache: t(s.cache),
+      desc: t(s.desc),
+      curl: t(s.curl),
+      points: s.points.map(p => t(p)),
+    })));
 
     function jump(id) {
       active.value = id;
@@ -292,7 +304,7 @@ export default {
       if (!state.rulesLoaded) await actions.loadRules({ silent: true });
       const rule = (state.rules || []).find(r => r.name === s.rule);
       if (!rule) {
-        actions.notify('没有找到该内置样例，可能被重命名或所在分组被修改', 'error', 4200);
+        actions.notify(t('没有找到该内置样例，可能被重命名或所在分组被修改'), 'error', 4200);
         return;
       }
       await actions.fillConsoleFromRule(rule);
@@ -311,13 +323,8 @@ export default {
       actions.navigate('/prompts');
     }
     function copyAiPrompt() {
-      const text = '请阅读 ' + aiDocURL() + '，按文档操作这个 Mock Server。\n'
-        + '目标：<一句话描述你要的接口>。\n'
-        + '要求：先 GET /admin/api/groups 找分组，用 POST /admin/api/rules/validate 校验通过后再创建；'
-        + '创建后用示例地址实际请求一次，把状态码、X-Cache 和响应体发给我；'
-        + '只使用文档支持的无状态/数据集轻量能力，不实现真实登录会话、跨表事务、JOIN/SQL 聚合或复杂状态机；'
-        + '不要删除内置规则，不要清空全部缓存或日志；最后给出规则入口和一条 curl 命令。';
-      actions.copyToClipboard(text, 'AI 提示词');
+      const text = t('请阅读 {url}，按文档操作这个 Mock Server。\n目标：<一句话描述你要的接口>。\n要求：先 GET /admin/api/groups 找分组，用 POST /admin/api/rules/validate 校验通过后再创建；创建后用示例地址实际请求一次，把状态码、X-Cache 和响应体发给我；只使用文档支持的无状态/数据集轻量能力，不实现真实登录会话、跨表事务、JOIN/SQL 聚合或复杂状态机；不要删除内置规则，不要清空全部缓存或日志；最后给出规则入口和一条 curl 命令。', { url: aiDocURL() });
+      actions.copyToClipboard(text, t('AI 提示词'));
     }
     const docURL = aiDocURL();
 
@@ -342,7 +349,7 @@ export default {
     });
 
     return {
-      state, actions, SECTIONS, SAMPLES, active, docURL,
+      state, actions, SECTIONS, SAMPLES, sections, samples, active, docURL,
       jump, goRules, goConsole, trySample, copyCurl, openAiDoc, openPrompts, copyAiPrompt,
     };
   },
@@ -350,20 +357,20 @@ export default {
   <div class="view help-view">
     <header class="view-head">
       <div>
-        <span class="eyebrow">使用说明与内置样例</span>
-        <h2>帮助</h2>
-        <p>从入口规则、变量与缓存，到 SSE / WebSocket 回放；文末列出全部内置测试接口的调用方式与返回说明。</p>
+        <span class="eyebrow">{{ $t('使用说明与内置样例') }}</span>
+        <h2>{{ $t('帮助') }}</h2>
+        <p>{{ $t('从入口规则、变量与缓存，到 SSE / WebSocket 回放；文末列出全部内置测试接口的调用方式与返回说明。') }}</p>
       </div>
       <div class="view-actions">
-        <button class="btn" @click="goRules"><icon name="rules" :size="16"/>打开规则</button>
-        <button class="btn btn-primary" @click="goConsole"><icon name="console" :size="16"/>打开调试台</button>
+        <button class="btn" @click="goRules"><icon name="rules" :size="16"/>{{ $t('打开规则') }}</button>
+        <button class="btn btn-primary" @click="goConsole"><icon name="console" :size="16"/>{{ $t('打开调试台') }}</button>
       </div>
     </header>
 
     <div class="help-layout">
       <aside class="help-nav card">
-        <span class="eyebrow">目录</span>
-        <button v-for="s in SECTIONS" :key="s.id" type="button" class="help-nav-item"
+        <span class="eyebrow">{{ $t('目录') }}</span>
+        <button v-for="s in sections" :key="s.id" type="button" class="help-nav-item"
           :class="{ active: active === s.id }" @click="jump(s.id)">{{ s.label }}</button>
       </aside>
 
@@ -371,66 +378,70 @@ export default {
         <section id="help-start" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">三步跑通</span>
-              <h3>快速开始</h3>
+              <span class="eyebrow">{{ $t('三步跑通') }}</span>
+              <h3>{{ $t('快速开始') }}</h3>
             </div>
           </header>
           <ol class="help-steps">
             <li>
-              <strong>建分组</strong>
-              <p>在「规则」页点「新建分组」，分组标识会成为入口前缀，例如 <code class="mono">chongqing</code> 对应 <code class="mono">/redirect/chongqing</code>。</p>
+              <strong>{{ $t('建分组') }}</strong>
+              <p>{{ $t('在「规则」页点「新建分组」，分组标识会成为入口前缀，例如') }} <code class="mono">chongqing</code> {{ $t('对应') }} <code class="mono">/redirect/chongqing</code>{{ $t('。') }}</p>
             </li>
             <li>
-              <strong>建规则</strong>
-              <p>在分组内新建规则，填写本地路径（如 <code class="mono">/api/user</code>）和上游地址。规则决定方法映射、变量捕获、缓存策略与失败兜底。新建时可先选模板（JSON 接口缓存、带路径变量、POST + JSON），也可以把上游请求的 URL 或 cURL 直接粘贴到编辑器的「快速写入」。</p>
+              <strong>{{ $t('建规则') }}</strong>
+              <p>{{ $t('在分组内新建规则，填写本地路径（如') }} <code class="mono">/api/user</code>{{ $t('）和上游地址。规则决定方法映射、变量捕获、缓存策略与失败兜底。新建时可先选模板（JSON 接口缓存、带路径变量、POST + JSON），也可以把上游请求的 URL 或 cURL 直接粘贴到编辑器的「快速写入」。') }}</p>
             </li>
             <li>
-              <strong>发送请求</strong>
-              <p>在「调试台」发送 <code class="mono">/redirect/{分组标识}{规则路径}</code>，或者在代码里直接请求同一地址。响应会标记 HIT / MISS / PASSTHROUGH / FALLBACK。</p>
+              <strong>{{ $t('发送请求') }}</strong>
+              <p>{{ $t('在「调试台」发送') }} <code class="mono">{{ $t('/redirect/{分组标识}{规则路径}') }}</code>{{ $t('，或者在代码里直接请求同一地址。响应会标记 HIT / MISS / PASSTHROUGH / FALLBACK。') }}</p>
             </li>
           </ol>
           <div class="help-callout soft">
+            <icon name="help" :size="16"/>
+            <span>{{ $t('右上角的 EN / 中文 按钮可切换管理界面语言，选择会保存在浏览器本地；切换语言不会影响已保存的规则与数据。') }}</span>
+          </div>
+          <div class="help-callout soft">
             <icon name="shield" :size="16"/>
-            <span>让局域网访问时（<code class="mono">scripts\start-lan.bat</code> 或 <code class="mono">-addr 0.0.0.0:8080</code>）请先设置管理令牌 <code class="mono">MOCK_ADMIN_TOKEN</code>，否则同网络内任何人都能修改规则与查看缓存。设置后首次打开本页会要求输入令牌，输入后浏览器会记住。管理接口的写操作只接受同源请求，其他网站无法借浏览器改规则或清缓存；命令行与脚本不受影响。</span>
+            <span>{{ $t('让局域网访问时（') }}<code class="mono">scripts\start-lan.bat</code> {{ $t('或') }} <code class="mono">-addr 0.0.0.0:8080</code>{{ $t('）请先设置管理令牌') }} <code class="mono">MOCK_ADMIN_TOKEN</code>{{ $t('，否则同网络内任何人都能修改规则与查看缓存。设置后首次打开本页会要求输入令牌，输入后浏览器会记住。管理接口的写操作只接受同源请求，其他网站无法借浏览器改规则或清缓存；命令行与脚本不受影响。') }}</span>
           </div>
           <div class="help-callout">
             <icon name="zap" :size="16"/>
-            <span>首次启动会自动创建分组「内置测试样例」（标识 <code class="mono">mock</code>）和 10 条演示规则，可直接调用 <code class="mono">/redirect/mock/...</code> 测试。</span>
-            <button class="btn btn-sm" @click="jump('samples')">查看样例</button>
+            <span>{{ $t('首次启动会自动创建分组「内置测试样例」（标识') }} <code class="mono">mock</code>{{ $t('）和 10 条演示规则，可直接调用') }} <code class="mono">/redirect/mock/...</code> {{ $t('测试。') }}</span>
+            <button class="btn btn-sm" @click="jump('samples')">{{ $t('查看样例') }}</button>
           </div>
         </section>
 
         <section id="help-concepts" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">数据模型</span>
-              <h3>核心概念</h3>
+              <span class="eyebrow">{{ $t('数据模型') }}</span>
+              <h3>{{ $t('核心概念') }}</h3>
             </div>
           </header>
           <div class="help-concept-grid">
             <article>
-              <h4>分组 · 入口命名空间</h4>
-              <p>每条规则必须归属一个分组。对外入口统一为 <code class="mono">/redirect/{分组标识}{规则路径}</code>，分组标识只能使用小写字母、数字和中划线。</p>
+              <h4>{{ $t('分组 · 入口命名空间') }}</h4>
+              <p>{{ $t('每条规则必须归属一个分组。对外入口统一为') }} <code class="mono">{{ $t('/redirect/{分组标识}{规则路径}') }}</code>{{ $t('，分组标识只能使用小写字母、数字和中划线。') }}</p>
             </article>
             <article>
-              <h4>规则 · 匹配与转发</h4>
-              <p>规则由「本服务请求」和「上游请求」两部分组成：本服务侧负责匹配与捕获变量，上游侧负责用变量拼出真实请求。只有本服务方法与路径都匹配时才会命中。规则列表的复制按钮会保留全部配置生成副本（不复制缓存）；复制时弹窗会预填源地址，必须改成不同的上游 URL 才能创建。</p>
+              <h4>{{ $t('规则 · 匹配与转发') }}</h4>
+              <p>{{ $t('规则由「本服务请求」和「上游请求」两部分组成：本服务侧负责匹配与捕获变量，上游侧负责用变量拼出真实请求。只有本服务方法与路径都匹配时才会命中。规则列表的复制按钮会保留全部配置生成副本（不复制缓存）；复制时弹窗会预填源地址，必须改成不同的上游 URL 才能创建。') }}</p>
             </article>
             <article>
-              <h4>运行模式</h4>
-              <p><strong>普通</strong>：缓存优先，未命中回源。<strong>透传</strong>：每次回源并刷新缓存。<strong>拦截</strong>：只读缓存，绝不回源，未命中走默认响应。</p>
+              <h4>{{ $t('运行模式') }}</h4>
+              <p><strong>{{ $t('普通') }}</strong>{{ $t('：缓存优先，未命中回源。') }}<strong>{{ $t('透传') }}</strong>{{ $t('：每次回源并刷新缓存。') }}<strong>{{ $t('拦截') }}</strong>{{ $t('：只读缓存，绝不回源，未命中走默认响应。') }}</p>
             </article>
             <article>
-              <h4>缓存键</h4>
-              <p>开启缓存后，缓存 Key 由规则、路径变量、选中的请求字段等组成。Key 中任一来源不同都会形成独立条目；未选中来源的请求不会互相干扰。</p>
+              <h4>{{ $t('缓存键') }}</h4>
+              <p>{{ $t('开启缓存后，缓存 Key 由规则、路径变量、选中的请求字段等组成。Key 中任一来源不同都会形成独立条目；未选中来源的请求不会互相干扰。') }}</p>
             </article>
             <article>
-              <h4>优先级</h4>
-              <p>同一请求命中多条规则时，优先级数值小的先匹配（内置样例使用 10-19）。启用与停用开关不会删除规则。</p>
+              <h4>{{ $t('优先级') }}</h4>
+              <p>{{ $t('同一请求命中多条规则时，优先级数值小的先匹配（内置样例使用 10-19）。启用与停用开关不会删除规则。') }}</p>
             </article>
             <article>
-              <h4>失败默认响应</h4>
-              <p>每条规则可配置一份兜底响应，覆盖回源失败、上游 5xx、拦截未命中和缓存 5xx；未配置时直接返回 502。</p>
+              <h4>{{ $t('失败默认响应') }}</h4>
+              <p>{{ $t('每条规则可配置一份兜底响应，覆盖回源失败、上游 5xx、拦截未命中和缓存 5xx；未配置时直接返回 502。') }}</p>
             </article>
           </div>
         </section>
@@ -438,39 +449,39 @@ export default {
         <section id="help-samples" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">分组 /redirect/mock</span>
-              <h3>内置测试样例</h3>
-              <p>以下规则由服务启动时写入，标记为「内置」，不允许删除，但可以停用或修改参数。上游使用虚拟域名 <code class="mono">builtin.mock</code>，在进程内被接管，不占用额外端口。</p>
+              <span class="eyebrow">{{ $t('分组 /redirect/mock') }}</span>
+              <h3>{{ $t('内置测试样例') }}</h3>
+              <p>{{ $t('以下规则由服务启动时写入，标记为「内置」，不允许删除，但可以停用或修改参数。上游使用虚拟域名') }} <code class="mono">builtin.mock</code>{{ $t('，在进程内被接管，不占用额外端口。') }}</p>
             </div>
-            <button class="btn btn-sm" @click="goRules"><icon name="rules" :size="14"/>在规则页查看</button>
+            <button class="btn btn-sm" @click="goRules"><icon name="rules" :size="14"/>{{ $t('在规则页查看') }}</button>
           </header>
           <div class="help-callout soft">
             <icon name="info" :size="16"/>
-            <span>示例默认假设服务监听 <code class="mono">127.0.0.1:8080</code>；如用 <code class="mono">-addr</code> 改过端口，请替换下面的主机与端口。每个卡片右上角的「试用」会把对应规则填入调试台。</span>
+            <span>{{ $t('示例默认假设服务监听') }} <code class="mono">127.0.0.1:8080</code>{{ $t('；如用') }} <code class="mono">-addr</code> {{ $t('改过端口，请替换下面的主机与端口。每个卡片右上角的「试用」会把对应规则填入调试台。') }}</span>
           </div>
 
           <div class="help-sample-grid">
-            <article v-for="s in SAMPLES" :key="s.id" class="help-sample">
+            <article v-for="s in samples" :key="s.id" class="help-sample">
               <header class="help-sample-head">
                 <method-badge :method="s.method"/>
                 <code class="mono help-sample-path">{{ s.path }}</code>
                 <span class="toolbar-spacer"></span>
-                <button class="btn btn-sm btn-ghost" @click="trySample(s)"><icon name="play" :size="13"/>试用</button>
+                <button class="btn btn-sm btn-ghost" @click="trySample(s)"><icon name="play" :size="13"/>{{ $t('试用') }}</button>
               </header>
               <h4>{{ s.title }}</h4>
               <p class="help-sample-desc">{{ s.desc }}</p>
-              <div class="help-kv"><span>规则</span><code class="mono">{{ s.rule }}</code></div>
-              <div class="help-kv"><span>上游</span><code class="mono">{{ s.upstream }}</code></div>
-              <div class="help-kv"><span>策略</span><span>{{ s.cache }}</span></div>
+              <div class="help-kv"><span>{{ $t('规则') }}</span><code class="mono">{{ s.ruleLabel }}</code></div>
+              <div class="help-kv"><span>{{ $t('上游') }}</span><code class="mono">{{ s.upstream }}</code></div>
+              <div class="help-kv"><span>{{ $t('策略') }}</span><span>{{ s.cache }}</span></div>
               <ul class="help-points">
                 <li v-for="(p, i) in s.points" :key="i">{{ p }}</li>
               </ul>
               <div class="help-code-row">
                 <code class="help-code mono">{{ s.curl }}</code>
-                <button class="btn btn-ghost btn-icon btn-sm" title="复制 cURL" @click="copyCurl(s.curl)"><icon name="copy" :size="14"/></button>
+                <button class="btn btn-ghost btn-icon btn-sm" :title="$t('复制 cURL')" @click="copyCurl(s.curl)"><icon name="copy" :size="14"/></button>
               </div>
               <details class="help-response">
-                <summary>示例响应</summary>
+                <summary>{{ $t('示例响应') }}</summary>
                 <pre class="help-pre">{{ s.response }}</pre>
               </details>
             </article>
@@ -480,32 +491,29 @@ export default {
         <section id="help-variables" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">\${变量}</span>
-              <h3>变量与缓存 Key</h3>
+              <span class="eyebrow">{{ $t('\${变量}') }}</span>
+              <h3>{{ $t('变量与缓存 Key') }}</h3>
             </div>
           </header>
           <div class="help-rich">
-            <p>统一使用 <code class="mono">\${变量名}</code> 语法。变量必须在本服务侧有捕获来源，才能在上游请求里使用，校验器会拦截缺失来源的引用。</p>
+            <p>{{ $t('统一使用') }} <code class="mono">{{ $t('\${变量名}') }}</code> {{ $t('语法。变量必须在本服务侧有捕获来源，才能在上游请求里使用，校验器会拦截缺失来源的引用。') }}</p>
             <ul class="help-points">
-              <li><strong>路径变量</strong>：本服务路径写成 <code class="mono">/api/\${id}</code>，请求 <code class="mono">/api/42</code> 时捕获 <code class="mono">id=42</code>。</li>
-              <li><strong>查询 / Header / Body 字段</strong>：在映射表里声明来源字段，可设置「完全相同」「包含」「正则」「JSON 字段」等匹配方式。</li>
-              <li><strong>仅匹配变量</strong>：勾选后变量只参与本服务侧匹配与缓存 Key，不发送到上游；适合鉴权头、租户标识等。</li>
-              <li><strong>缓存 Key</strong>：在规则中选择哪些变量参与 Key。未选中的变量变化不会产生新的缓存条目。</li>
-              <li><strong>路径通配</strong>：<code class="mono">\${*rest}</code> 捕获剩余路径，可用于前缀型入口。</li>
+              <li><strong>{{ $t('路径变量') }}</strong>{{ $t('：本服务路径写成') }} <code class="mono">/api/\${id}</code>{{ $t('，请求') }} <code class="mono">/api/42</code> {{ $t('时捕获') }} <code class="mono">id=42</code>{{ $t('。') }}</li>
+              <li><strong>{{ $t('查询 / Header / Body 字段') }}</strong>{{ $t('：在映射表里声明来源字段，可设置「完全相同」「包含」「正则」「JSON 字段」等匹配方式。') }}</li>
+              <li><strong>{{ $t('仅匹配变量') }}</strong>{{ $t('：勾选后变量只参与本服务侧匹配与缓存 Key，不发送到上游；适合鉴权头、租户标识等。') }}</li>
+              <li><strong>{{ $t('缓存 Key') }}</strong>{{ $t('：在规则中选择哪些变量参与 Key。未选中的变量变化不会产生新的缓存条目。') }}</li>
+              <li><strong>{{ $t('路径通配') }}</strong>：<code class="mono">\${*rest}</code> {{ $t('捕获剩余路径，可用于前缀型入口。') }}</li>
             </ul>
             <div class="help-callout">
               <icon name="info" :size="16"/>
-              <span>规则编辑器的变量输入框支持自动补全；保存前会实时校验，底部状态栏会显示错误数量并定位到对应字段。</span>
+              <span>{{ $t('规则编辑器的变量输入框支持自动补全；保存前会实时校验，底部状态栏会显示错误数量并定位到对应字段。') }}</span>
             </div>
             <div class="help-callout soft">
               <icon name="key" :size="16"/>
               <span>
-                <strong>常用做法：只让部分参数参与匹配。</strong>
-                以底图瓦片为例，请求是 <code class="mono">/tiles?x=\${x}&amp;y=\${y}&amp;z=\${z}&amp;token=\${token}</code>，
-                若希望「xyz 相同就共用缓存、token 只影响回源」，把「缓存 Key 组成」设为
-                <code class="mono">method</code> + <code class="mono">query: x</code> + <code class="mono">query: y</code> + <code class="mono">query: z</code>，
-                不要把 token 放进去：这样换 token 仍命中同一条缓存，只有 xyz 变化才回源。
-                注意 token 失效不会自动反映（需清缓存或设 TTL）；上游若按 token 返回不同内容则不能这样共享。
+                <strong>{{ $t('常用做法：只让部分参数参与匹配。') }}</strong>
+                {{ $t('以底图瓦片为例，请求是') }} <code class="mono">/tiles?x=\${x}&amp;y=\${y}&amp;z=\${z}&amp;token=\${token}</code>{{ $t('，若希望「xyz 相同就共用缓存、token 只影响回源」，把「缓存 Key 组成」设为') }}
+                <code class="mono">method</code> + <code class="mono">query: x</code> + <code class="mono">query: y</code> + <code class="mono">query: z</code>{{ $t('，不要把 token 放进去：这样换 token 仍命中同一条缓存，只有 xyz 变化才回源。注意 token 失效不会自动反映（需清缓存或设 TTL）；上游若按 token 返回不同内容则不能这样共享。') }}
               </span>
             </div>
           </div>
@@ -514,25 +522,25 @@ export default {
         <section id="help-cache" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">响应存储</span>
-              <h3>缓存、SSE 与版本</h3>
+              <span class="eyebrow">{{ $t('响应存储') }}</span>
+              <h3>{{ $t('缓存、SSE 与版本') }}</h3>
             </div>
           </header>
           <div class="help-rich">
             <ul class="help-points">
-              <li><strong>默认策略</strong>：新建规则默认开启缓存且 TTL 为 0（永不过期）；可在规则编辑器中关闭或改成具体秒数。</li>
-              <li><strong>查看与筛选</strong>：缓存页支持按规则、HTTP 方法与关键词筛选；规则下拉按分组归类，便于快速定位。筛选结果卡片会显示匹配条目的响应体占用（源本 + 全部副本）。</li>
-              <li><strong>大小标记</strong>：列表、版本与详情统一按 B / KB / MB / GB 显示；列表中的大小含全部副本，悬停可看当前版本与合计。</li>
-              <li><strong>批量清理</strong>：点「批量清理」，以当前规则 / 方法 / 搜索词为基础，再按 Key 的包含、前缀、后缀或精确匹配预览命中条数与释放空间，确认后连同副本一起删除。</li>
-              <li><strong>文本编辑</strong>：可直接修改状态码、Content-Type 与 Body；二进制或已截断的响应需要用「替换文件」上传完整内容。</li>
-              <li><strong>SSE 事件编辑</strong>：按空行切分事件，可增删事件、调整等待毫秒数，并拖拽调整顺序；箭头按钮与拖拽等效。</li>
-              <li><strong>版本（副本）</strong>：可从任意版本创建副本，分别编辑；列表顺序决定生效版本，支持「设为生效」与拖拽排序。</li>
-              <li><strong>按新变量复制</strong>：在缓存详情底部修改命中变量，按规则重新计算 Key，并复制当前生效版本的响应。新 Key 已存在或无法还原原 Key 会被拒绝；鉴权 Header 变量需重新填写。</li>
-              <li><strong>拖拽排序</strong>：版本列表与 SSE 事件都支持抓住左侧手柄拖动；键盘或触屏仍可使用上下箭头。</li>
+              <li><strong>{{ $t('默认策略') }}</strong>{{ $t('：新建规则默认开启缓存且 TTL 为 0（永不过期）；可在规则编辑器中关闭或改成具体秒数。') }}</li>
+              <li><strong>{{ $t('查看与筛选') }}</strong>{{ $t('：缓存页支持按规则、HTTP 方法与关键词筛选；规则下拉按分组归类，便于快速定位。筛选结果卡片会显示匹配条目的响应体占用（源本 + 全部副本）。') }}</li>
+              <li><strong>{{ $t('大小标记') }}</strong>{{ $t('：列表、版本与详情统一按 B / KB / MB / GB 显示；列表中的大小含全部副本，悬停可看当前版本与合计。') }}</li>
+              <li><strong>{{ $t('批量清理') }}</strong>{{ $t('：点「批量清理」，以当前规则 / 方法 / 搜索词为基础，再按 Key 的包含、前缀、后缀或精确匹配预览命中条数与释放空间，确认后连同副本一起删除。') }}</li>
+              <li><strong>{{ $t('文本编辑') }}</strong>{{ $t('：可直接修改状态码、Content-Type 与 Body；二进制或已截断的响应需要用「替换文件」上传完整内容。') }}</li>
+              <li><strong>{{ $t('SSE 事件编辑') }}</strong>{{ $t('：按空行切分事件，可增删事件、调整等待毫秒数，并拖拽调整顺序；箭头按钮与拖拽等效。') }}</li>
+              <li><strong>{{ $t('版本（副本）') }}</strong>{{ $t('：可从任意版本创建副本，分别编辑；列表顺序决定生效版本，支持「设为生效」与拖拽排序。') }}</li>
+              <li><strong>{{ $t('按新变量复制') }}</strong>{{ $t('：在缓存详情底部修改命中变量，按规则重新计算 Key，并复制当前生效版本的响应。新 Key 已存在或无法还原原 Key 会被拒绝；鉴权 Header 变量需重新填写。') }}</li>
+              <li><strong>{{ $t('拖拽排序') }}</strong>{{ $t('：版本列表与 SSE 事件都支持抓住左侧手柄拖动；键盘或触屏仍可使用上下箭头。') }}</li>
             </ul>
             <div class="help-callout soft">
               <icon name="database" :size="16"/>
-              <span>删除缓存条目、批量清理或清空缓存后，下一次相同请求会重新回源。透传模式每次都会用新的上游响应覆盖当前生效版本。SSE 首次请求边转发边录制，流结束后才写入缓存，因此同一个 Key 的第一次一定是 MISS。</span>
+              <span>{{ $t('删除缓存条目、批量清理或清空缓存后，下一次相同请求会重新回源。透传模式每次都会用新的上游响应覆盖当前生效版本。SSE 首次请求边转发边录制，流结束后才写入缓存，因此同一个 Key 的第一次一定是 MISS。') }}</span>
             </div>
           </div>
         </section>
@@ -541,20 +549,20 @@ export default {
           <header class="help-section-head">
             <div>
               <span class="eyebrow">redirect.pack</span>
-              <h3>导入导出</h3>
+              <h3>{{ $t('导入导出') }}</h3>
             </div>
           </header>
           <div class="help-rich">
-            <p>「规则」页顶部提供「导出」「导入」按钮。导出会把分组、规则以及规则下的缓存与副本打包成单个 <code class="mono">redirect.pack</code> 文件（JSON），导入时选择该文件即可，后端自动解包，无需其它操作。</p>
+            <p>{{ $t('「规则」页顶部提供「导出」「导入」按钮。导出会把分组、规则以及规则下的缓存与副本打包成单个') }} <code class="mono">redirect.pack</code> {{ $t('文件（JSON），导入时选择该文件即可，后端自动解包，无需其它操作。') }}</p>
             <ul class="help-points">
-              <li><strong>导出选择</strong>：弹窗按分组树展示，默认全选全部分组及其规则；可单独取消某个分组或规则。缓存与副本随规则一并导出，不需要单独勾选。</li>
-              <li><strong>导入合并</strong>：分组按标识（slug）复用，规则按 ID 或「分组 + 路径 + 方法」匹配后更新，缓存与副本覆盖写入；重复导入同一个文件不会产生重复数据。</li>
-              <li><strong>内置规则</strong>：已存在的内置规则在导入时保持内置标记；新导入的同名规则不会变成内置，可正常删除。</li>
-              <li><strong>命令行</strong>：<code class="mono">POST /admin/api/export</code> 接收 <code class="mono">{"group_ids":[…],"rule_ids":[…]}</code>（字段省略即全选）；<code class="mono">POST /admin/api/import</code> 直接以文件内容作为请求体。</li>
+              <li><strong>{{ $t('导出选择') }}</strong>{{ $t('：弹窗按分组树展示，默认全选全部分组及其规则；可单独取消某个分组或规则。缓存与副本随规则一并导出，不需要单独勾选。') }}</li>
+              <li><strong>{{ $t('导入合并') }}</strong>{{ $t('：分组按标识（slug）复用，规则按 ID 或「分组 + 路径 + 方法」匹配后更新，缓存与副本覆盖写入；重复导入同一个文件不会产生重复数据。') }}</li>
+              <li><strong>{{ $t('内置规则') }}</strong>{{ $t('：已存在的内置规则在导入时保持内置标记；新导入的同名规则不会变成内置，可正常删除。') }}</li>
+              <li><strong>{{ $t('命令行') }}</strong>：<code class="mono">POST /admin/api/export</code> {{ $t('接收') }} <code class="mono">{"group_ids":[…],"rule_ids":[…]}</code>{{ $t('（字段省略即全选）；') }}<code class="mono">POST /admin/api/import</code> {{ $t('直接以文件内容作为请求体。') }}</li>
             </ul>
             <div class="help-callout soft">
               <icon name="database" :size="16"/>
-              <span>导入会保留缓存的创建时间、过期时间与命中次数；已过期的缓存会被跳过，结果里会给出跳过的条目数。</span>
+              <span>{{ $t('导入会保留缓存的创建时间、过期时间与命中次数；已过期的缓存会被跳过，结果里会给出跳过的条目数。') }}</span>
             </div>
           </div>
         </section>
@@ -562,24 +570,24 @@ export default {
         <section id="help-storage" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">设置</span>
-              <h3>基础配置与多 SQLite 存储</h3>
+              <span class="eyebrow">{{ $t('设置') }}</span>
+              <h3>{{ $t('基础配置与多 SQLite 存储') }}</h3>
             </div>
           </header>
           <div class="help-rich">
-            <p>系统库存分组、规则、日志与设置；缓存条目与副本单独存放在缓存库中。每个分组绑定一个缓存库，整组缓存一起存放；多个分组可共用同一个库。</p>
+            <p>{{ $t('系统库存分组、规则、日志与设置；缓存条目与副本单独存放在缓存库中。每个分组绑定一个缓存库，整组缓存一起存放；多个分组可共用同一个库。') }}</p>
             <ul class="help-points">
-              <li><strong>改端口 / 上限</strong>：在「设置」页改监听地址、单次请求体上限与上游超时。监听地址保存后下次启动生效；上限与超时立即生效。优先级：命令行显式参数 &gt; 设置页保存值 &gt; 默认值。<code class="mono">scripts\start.bat</code> 与 <code class="mono">restart.bat</code> 不再传 <code class="mono">-addr</code>，设置页保存的地址会生效；<code class="mono">start-lan.bat</code> 固定使用 <code class="mono">0.0.0.0:8080</code> 作为局域网模式。</li>
-              <li><strong>新建缓存库</strong>：「设置」页填写任意磁盘路径（如 <code class="mono">D:\data\extra.db</code>）即可创建，目录会自动创建并建表；路径不能指向 -wal/-shm/-journal 伴生文件，也不能与已登记库或系统库是同一物理文件（会按文件名身份判重）。</li>
-              <li><strong>默认缓存库</strong>：只影响<strong>以后新建</strong>的分组，切换不会改变已有分组的绑定。升级前留下的空绑定分组会在启动时固定到当时的默认库；若仍有空绑定，切换前会先返回影响预览（分组数、条目数、占用）并要求确认。</li>
-              <li><strong>分组绑库</strong>：在分组编辑弹窗或设置页选择目标库，保存前会先预览条目数/占用并二次确认，确认后按<strong>复制 → 校验 → 切绑 → 清理</strong>整组搬移（条目加全部副本）。校验不通过不会改绑、不会删除源数据。</li>
-              <li><strong>中断与恢复</strong>：迁移意图与阶段会持久化；中断或重启后「设置」页会显示横幅，点「恢复迁移」按原目标继续（各步幂等）。未完成迁移期间不允许把该分组改投另一个库，也不允许改绑/换组/删除相关分组与规则。</li>
-              <li><strong>迁移期写入</strong>：迁移/搬移进行时，缓存写入会被明确拒绝（代理请求仍正常回源，只是暂不写缓存），管理端相关操作返回 409；避免复制完成后再往源库写入。</li>
-              <li><strong>路由一致性</strong>：条目按<strong>实际所在库</strong>读取；若与分组绑定不一致会记录诊断（key_hash、rule_id、预期库、实际库），不会静默回退。删除规则、按规则清空、单条删除与命中计数都会扫描全部缓存库。</li>
-              <li><strong>连接数</strong>：每个库固定 1 个连接，总连接数等于库文件数，不会随请求量增长；同一库内的写入会串行排队。</li>
-              <li><strong>WAL 与备份</strong>：各库使用 WAL（busy_timeout 5000ms），系统库 synchronous=FULL、缓存库 NORMAL。停机后只复制 <code class="mono">.db</code>；运行中复制必须同时带上 <code class="mono">-wal</code> 与 <code class="mono">-shm</code>；也可先点「合并 WAL（备份前）」或调用 <code class="mono">POST /admin/api/maintenance/checkpoint</code> 再复制。</li>
-              <li><strong>删库登记</strong>：默认库、系统库不可删除；仍有分组绑定或正被未完成迁移引用时拒绝。删登记不删除磁盘上的物理文件。</li>
-              <li><strong>相关接口</strong>：<code class="mono">GET /admin/api/migrations</code> 查未完成迁移，<code class="mono">POST /admin/api/migrations/resume</code> 恢复，<code class="mono">GET /admin/api/sqlite-dbs/{id}/default-preview</code> 预览默认库影响。</li>
+              <li><strong>{{ $t('改端口 / 上限') }}</strong>{{ $t('：在「设置」页改监听地址、单次请求体上限与上游超时。监听地址保存后下次启动生效；上限与超时立即生效。优先级：命令行显式参数 &gt; 设置页保存值 &gt; 默认值。') }}<code class="mono">scripts\start.bat</code> {{ $t('与') }} <code class="mono">restart.bat</code> {{ $t('不再传') }} <code class="mono">-addr</code>{{ $t('，设置页保存的地址会生效；') }}<code class="mono">start-lan.bat</code> {{ $t('固定使用') }} <code class="mono">0.0.0.0:8080</code> {{ $t('作为局域网模式。') }}</li>
+              <li><strong>{{ $t('新建缓存库') }}</strong>{{ $t('：「设置」页填写任意磁盘路径（如') }} <code class="mono">D:\data\extra.db</code>{{ $t('）即可创建，目录会自动创建并建表；路径不能指向 -wal/-shm/-journal 伴生文件，也不能与已登记库或系统库是同一物理文件（会按文件名身份判重）。') }}</li>
+              <li><strong>{{ $t('默认缓存库') }}</strong>{{ $t('：只影响') }}<strong>{{ $t('以后新建') }}</strong>{{ $t('的分组，切换不会改变已有分组的绑定。升级前留下的空绑定分组会在启动时固定到当时的默认库；若仍有空绑定，切换前会先返回影响预览（分组数、条目数、占用）并要求确认。') }}</li>
+              <li><strong>{{ $t('分组绑库') }}</strong>{{ $t('：在分组编辑弹窗或设置页选择目标库，保存前会先预览条目数/占用并二次确认，确认后按') }}<strong>{{ $t('复制 → 校验 → 切绑 → 清理') }}</strong>{{ $t('整组搬移（条目加全部副本）。校验不通过不会改绑、不会删除源数据。') }}</li>
+              <li><strong>{{ $t('中断与恢复') }}</strong>{{ $t('：迁移意图与阶段会持久化；中断或重启后「设置」页会显示横幅，点「恢复迁移」按原目标继续（各步幂等）。未完成迁移期间不允许把该分组改投另一个库，也不允许改绑/换组/删除相关分组与规则。') }}</li>
+              <li><strong>{{ $t('迁移期写入') }}</strong>{{ $t('：迁移/搬移进行时，缓存写入会被明确拒绝（代理请求仍正常回源，只是暂不写缓存），管理端相关操作返回 409；避免复制完成后再往源库写入。') }}</li>
+              <li><strong>{{ $t('路由一致性') }}</strong>{{ $t('：条目按') }}<strong>{{ $t('实际所在库') }}</strong>{{ $t('读取；若与分组绑定不一致会记录诊断（key_hash、rule_id、预期库、实际库），不会静默回退。删除规则、按规则清空、单条删除与命中计数都会扫描全部缓存库。') }}</li>
+              <li><strong>{{ $t('连接数') }}</strong>{{ $t('：每个库固定 1 个连接，总连接数等于库文件数，不会随请求量增长；同一库内的写入会串行排队。') }}</li>
+              <li><strong>{{ $t('WAL 与备份') }}</strong>{{ $t('：各库使用 WAL（busy_timeout 5000ms），系统库 synchronous=FULL、缓存库 NORMAL。停机后只复制') }} <code class="mono">.db</code>{{ $t('；运行中复制必须同时带上') }} <code class="mono">-wal</code> {{ $t('与') }} <code class="mono">-shm</code>{{ $t('；也可先点「合并 WAL（备份前）」或调用') }} <code class="mono">POST /admin/api/maintenance/checkpoint</code> {{ $t('再复制。') }}</li>
+              <li><strong>{{ $t('删库登记') }}</strong>{{ $t('：默认库、系统库不可删除；仍有分组绑定或正被未完成迁移引用时拒绝。删登记不删除磁盘上的物理文件。') }}</li>
+              <li><strong>{{ $t('相关接口') }}</strong>{{ $t('：') }}<code class="mono">GET /admin/api/migrations</code> {{ $t('查未完成迁移，') }}<code class="mono">POST /admin/api/migrations/resume</code> {{ $t('恢复，') }}<code class="mono">GET /admin/api/sqlite-dbs/{id}/default-preview</code> {{ $t('预览默认库影响。') }}</li>
             </ul>
           </div>
         </section>
@@ -587,20 +595,20 @@ export default {
         <section id="help-ws" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">对话组</span>
-              <h3>WebSocket 回放</h3>
+              <span class="eyebrow">{{ $t('对话组') }}</span>
+              <h3>{{ $t('WebSocket 回放') }}</h3>
             </div>
           </header>
           <div class="help-rich">
             <ul class="help-points">
-              <li><strong>一键标记</strong>：规则卡片上的 WebSocket 按钮会标记规则并自动切换透传；没有对话组时连接一次上游即可录制，之后按钮显示组数。</li>
-              <li>握手复用 HTTP 规则的匹配路径，方法固定为 GET；本服务方法不是 GET 时保存会被校验拦截。</li>
-              <li><strong>对话组</strong>：客户端每条消息按顺序匹配对话组（完全相同 / 包含 / 正则 / JSON 字段），命中后播放该组的帧。</li>
-              <li><strong>帧</strong>：支持文本与二进制（Base64）；延迟是相对上一帧的间隔，第一帧的延迟从收到消息时开始计算。</li>
-              <li><strong>开场主动推送</strong>：连接建立后立即发送，不需要客户端先发消息。</li>
-              <li><strong>重复消息</strong>：同一条消息再次发送总是从第一帧重新播放，不保留上下文；可勾选「播完关闭连接」并设置关闭码。</li>
-              <li><strong>透传录制</strong>：透传模式会实时转发上游，连接结束后用录制到的「客户端消息 → 服务端回复」覆盖对话组。</li>
-              <li>编辑器中对话组、组内帧、开场帧都支持拖拽排序，箭头按钮保留为辅助操作。</li>
+              <li><strong>{{ $t('一键标记') }}</strong>{{ $t('：规则卡片上的 WebSocket 按钮会标记规则并自动切换透传；没有对话组时连接一次上游即可录制，之后按钮显示组数。') }}</li>
+              <li>{{ $t('握手复用 HTTP 规则的匹配路径，方法固定为 GET；本服务方法不是 GET 时保存会被校验拦截。') }}</li>
+              <li><strong>{{ $t('对话组') }}</strong>{{ $t('：客户端每条消息按顺序匹配对话组（完全相同 / 包含 / 正则 / JSON 字段），命中后播放该组的帧。') }}</li>
+              <li><strong>{{ $t('帧') }}</strong>{{ $t('：支持文本与二进制（Base64）；延迟是相对上一帧的间隔，第一帧的延迟从收到消息时开始计算。') }}</li>
+              <li><strong>{{ $t('开场主动推送') }}</strong>{{ $t('：连接建立后立即发送，不需要客户端先发消息。') }}</li>
+              <li><strong>{{ $t('重复消息') }}</strong>{{ $t('：同一条消息再次发送总是从第一帧重新播放，不保留上下文；可勾选「播完关闭连接」并设置关闭码。') }}</li>
+              <li><strong>{{ $t('透传录制') }}</strong>{{ $t('：透传模式会实时转发上游，连接结束后用录制到的「客户端消息 → 服务端回复」覆盖对话组。') }}</li>
+              <li>{{ $t('编辑器中对话组、组内帧、开场帧都支持拖拽排序，箭头按钮保留为辅助操作。') }}</li>
             </ul>
           </div>
         </section>
@@ -608,17 +616,17 @@ export default {
         <section id="help-cors" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">浏览器直连</span>
-              <h3>跨域（CORS）</h3>
+              <span class="eyebrow">{{ $t('浏览器直连') }}</span>
+              <h3>{{ $t('跨域（CORS）') }}</h3>
             </div>
           </header>
           <div class="help-rich">
-            <p>代理入口默认开启宽松跨域：回显请求的 <code class="mono">Origin</code>，允许携带凭据，允许任意方法与请求头，预检请求直接返回 204，不再进入规则匹配。</p>
+            <p>{{ $t('代理入口默认开启宽松跨域：回显请求的') }} <code class="mono">Origin</code>{{ $t('，允许携带凭据，允许任意方法与请求头，预检请求直接返回 204，不再进入规则匹配。') }}</p>
             <ul class="help-points">
-              <li>响应会暴露 <code class="mono">X-Cache</code>、<code class="mono">X-Cache-Key</code>、<code class="mono">X-Cache-Variant</code>、<code class="mono">X-SSE-Cache</code>、<code class="mono">X-WS-Groups</code> 等排查用响应头。</li>
-              <li>上游返回的 <code class="mono">Access-Control-*</code> 头会被丢弃，统一使用入口中间件生成的值，避免重复或冲突。</li>
-              <li>浏览器的 Private Network Access 预检也会被放行（<code class="mono">Access-Control-Allow-Private-Network: true</code>）。</li>
-              <li>如果浏览器仍报跨域，先确认请求的是代理地址 <code class="mono">/redirect/...</code> 而不是上游地址，并检查 HTTPS 页面请求 HTTP 地址导致的混合内容拦截。</li>
+              <li>{{ $t('响应会暴露') }} <code class="mono">X-Cache</code>{{ $t('、') }}<code class="mono">X-Cache-Key</code>{{ $t('、') }}<code class="mono">X-Cache-Variant</code>{{ $t('、') }}<code class="mono">X-SSE-Cache</code>{{ $t('、') }}<code class="mono">X-WS-Groups</code> {{ $t('等排查用响应头。') }}</li>
+              <li>{{ $t('上游返回的') }} <code class="mono">Access-Control-*</code> {{ $t('头会被丢弃，统一使用入口中间件生成的值，避免重复或冲突。') }}</li>
+              <li>{{ $t('浏览器的 Private Network Access 预检也会被放行（') }}<code class="mono">Access-Control-Allow-Private-Network: true</code>{{ $t('）。') }}</li>
+              <li>{{ $t('如果浏览器仍报跨域，先确认请求的是代理地址') }} <code class="mono">/redirect/...</code> {{ $t('而不是上游地址，并检查 HTTPS 页面请求 HTTP 地址导致的混合内容拦截。') }}</li>
             </ul>
           </div>
         </section>
@@ -626,31 +634,31 @@ export default {
         <section id="help-ai" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">自动化</span>
-              <h3>AI 接入</h3>
-              <p>让 AI 代理或脚本直接读接口文档、创建规则并实际测试，不需要手工点界面。</p>
+              <span class="eyebrow">{{ $t('自动化') }}</span>
+              <h3>{{ $t('AI 接入') }}</h3>
+              <p>{{ $t('让 AI 代理或脚本直接读接口文档、创建规则并实际测试，不需要手工点界面。') }}</p>
             </div>
             <div class="view-actions">
-              <button class="btn btn-sm" @click="openPrompts"><icon name="wand" :size="14"/>AI 提示词</button>
-              <button class="btn btn-sm" @click="openAiDoc"><icon name="external" :size="14"/>打开 ai.md</button>
+              <button class="btn btn-sm" @click="openPrompts"><icon name="wand" :size="14"/>{{ $t('AI 提示词') }}</button>
+              <button class="btn btn-sm" @click="openAiDoc"><icon name="external" :size="14"/>{{ $t('打开 ai.md') }}</button>
             </div>
           </header>
           <div class="help-rich">
             <ul class="help-points">
-              <li><strong>AI 提示词页</strong>：顶部导航「AI 提示词」提供「自动识别项目并补全接口」（只需填分组名称，AI 扫描当前项目、对比已有规则并补建测试缺失接口）、CRUD、仪表盘、登录/鉴权、分页筛选、状态派生动作、批量已读等场景模板；分组名称必填，分组已存在时只提示不阻塞，生成后可直接复制或手动选择文本。</li>
-              <li><strong>文档与 Schema</strong>：<code class="mono">{{ docURL }}</code> 与 <code class="mono">GET /admin/api/ai/schema</code>（返回模板语法、数据集合规、条件场景、<code class="mono">capability_boundaries</code> 与全部内置占位符）。</li>
-              <li><strong>无后端纯模拟（推荐）</strong>：调一次 <code class="mono">POST /admin/api/ai/apply</code> 即可幂等建好分组、<strong>有状态 CRUD 数据集</strong>（分页/过滤/搜索/排序、必填与字段校验 <code class="mono">field_rules</code>、组合唯一、PATCH 白名单、分页/错误码/主键/默认值等约定 <code class="mono">conventions</code>、派生字段 <code class="mono">derived_fields</code>、<code class="mono">preset</code> 固定动作与 <code class="mono">patch_all</code> 批量更新、一键重置）和多条 <code class="mono">mode=mock</code> 模拟接口；也可用 <code class="mono">POST /admin/api/ai/preview</code> 实时预览生成结果。</li>
-              <li><strong>条件场景与日期</strong>：<code class="mono">conditional_scenarios</code> 按 Query/Header 缺失、存在或非法自动切换命名场景；模板支持 <code class="mono">@date_ago</code> / <code class="mono">@date_range</code>，数据集可用 <code class="mono">daily_seed</code> 按天生成种子。</li>
-              <li><strong>能力边界</strong>：只做轻量无状态模拟与被动数据持久化，不实现真实登录会话/权限、跨表事务与业务勾稽、JOIN/SQL 聚合分析引擎、复杂业务状态机；替代做法见 ai.md 第 3.10 节。</li>
-              <li><strong>MCP 协议接入</strong>：支持 Streamable HTTP（<code class="mono">POST /admin/mcp</code>）与 stdio（<code class="mono">mock_server -mcp</code>），可直接挂入 Claude Code / Cursor / Codex 等 AI 编码工具。</li>
-              <li><strong>缓存代理规则</strong>：查分组 → 写规则 JSON → 预校验（返回示例请求）→ 创建 → 发示例请求看 <code class="mono">X-Cache</code> → 查缓存与日志。</li>
-              <li><strong>权限</strong>：默认无鉴权；设置 <code class="mono">MOCK_ADMIN_TOKEN</code> 后需带 Bearer 令牌。管理接口的写操作只接受同源请求，命令行与脚本不受影响。</li>
-              <li><strong>数据集与规则关联</strong>：规则按「分组 + 名称」引用数据集，一个数据集可被多条规则共享；删除规则不会删除数据集，删除被规则引用的数据集会提示受影响规则并需确认，规则引用的数据集缺失时可在规则列表点「按规则重建数据集」重建空数据集（字段规则、约定等高级配置需再通过 AI 或配置补全）。顶部导航「关联」页集中查看每个数据集被哪些规则引用、哪些规则引用了不存在的数据集。</li>
-              <li><strong>安全</strong>：内置样例不可删除；建议让 AI 只操作自己新建的规则，删除与清空操作先确认。</li>
+              <li><strong>{{ $t('AI 提示词页') }}</strong>{{ $t('：顶部导航「AI 提示词」提供「自动识别项目并补全接口」（只需填分组名称，AI 扫描当前项目、对比已有规则并补建测试缺失接口）、CRUD、仪表盘、登录/鉴权、分页筛选、状态派生动作、批量已读等场景模板；分组名称必填，分组已存在时只提示不阻塞，生成后可直接复制或手动选择文本。') }}</li>
+              <li><strong>{{ $t('文档与 Schema') }}</strong>：<code class="mono">{{ docURL }}</code> {{ $t('与') }} <code class="mono">GET /admin/api/ai/schema</code>{{ $t('（返回模板语法、数据集合规、条件场景、') }}<code class="mono">capability_boundaries</code> {{ $t('与全部内置占位符）。') }}</li>
+              <li><strong>{{ $t('无后端纯模拟（推荐）') }}</strong>{{ $t('：调一次') }} <code class="mono">POST /admin/api/ai/apply</code> {{ $t('即可幂等建好分组、') }}<strong>{{ $t('有状态 CRUD 数据集') }}</strong>{{ $t('（分页/过滤/搜索/排序、必填与字段校验') }} <code class="mono">field_rules</code>{{ $t('、组合唯一、PATCH 白名单、分页/错误码/主键/默认值等约定') }} <code class="mono">conventions</code>{{ $t('、派生字段') }} <code class="mono">derived_fields</code>{{ $t('、') }}<code class="mono">preset</code> {{ $t('固定动作与') }} <code class="mono">patch_all</code> {{ $t('批量更新、一键重置）和多条') }} <code class="mono">mode=mock</code> {{ $t('模拟接口；也可用') }} <code class="mono">POST /admin/api/ai/preview</code> {{ $t('实时预览生成结果。') }}</li>
+              <li><strong>{{ $t('条件场景与日期') }}</strong>：<code class="mono">conditional_scenarios</code> {{ $t('按 Query/Header 缺失、存在或非法自动切换命名场景；模板支持') }} <code class="mono">@date_ago</code> / <code class="mono">@date_range</code>{{ $t('，数据集可用') }} <code class="mono">daily_seed</code> {{ $t('按天生成种子。') }}</li>
+              <li><strong>{{ $t('能力边界') }}</strong>{{ $t('：只做轻量无状态模拟与被动数据持久化，不实现真实登录会话/权限、跨表事务与业务勾稽、JOIN/SQL 聚合分析引擎、复杂业务状态机；替代做法见 ai.md 第 3.10 节。') }}</li>
+              <li><strong>{{ $t('MCP 协议接入') }}</strong>{{ $t('：支持 Streamable HTTP（') }}<code class="mono">POST /admin/mcp</code>{{ $t('）与 stdio（') }}<code class="mono">mock_server -mcp</code>{{ $t('），可直接挂入 Claude Code / Cursor / Codex 等 AI 编码工具。') }}</li>
+              <li><strong>{{ $t('缓存代理规则') }}</strong>{{ $t('：查分组 → 写规则 JSON → 预校验（返回示例请求）→ 创建 → 发示例请求看') }} <code class="mono">X-Cache</code> {{ $t('→ 查缓存与日志。') }}</li>
+              <li><strong>{{ $t('权限') }}</strong>{{ $t('：默认无鉴权；设置') }} <code class="mono">MOCK_ADMIN_TOKEN</code> {{ $t('后需带 Bearer 令牌。管理接口的写操作只接受同源请求，命令行与脚本不受影响。') }}</li>
+              <li><strong>{{ $t('数据集与规则关联') }}</strong>{{ $t('：规则按「分组 + 名称」引用数据集，一个数据集可被多条规则共享；删除规则不会删除数据集，删除被规则引用的数据集会提示受影响规则并需确认，规则引用的数据集缺失时可在规则列表点「按规则重建数据集」重建空数据集（字段规则、约定等高级配置需再通过 AI 或配置补全）。顶部导航「关联」页集中查看每个数据集被哪些规则引用、哪些规则引用了不存在的数据集。') }}</li>
+              <li><strong>{{ $t('安全') }}</strong>{{ $t('：内置样例不可删除；建议让 AI 只操作自己新建的规则，删除与清空操作先确认。') }}</li>
             </ul>
             <div class="help-code-row">
-              <code class="help-code mono">请阅读 {{ docURL }}，按文档操作这个 Mock Server。目标：…（先校验再创建，创建后用示例地址请求一次，返回状态码与 X-Cache；不要删除内置规则，不要清空缓存或日志）</code>
-              <button class="btn btn-ghost btn-icon btn-sm" title="复制提示词" @click="copyAiPrompt"><icon name="copy" :size="14"/></button>
+              <code class="help-code mono">{{ $t('请阅读') }} {{ docURL }}{{ $t('，按文档操作这个 Mock Server。目标：…（先校验再创建，创建后用示例地址请求一次，返回状态码与 X-Cache；不要删除内置规则，不要清空缓存或日志）') }}</code>
+              <button class="btn btn-ghost btn-icon btn-sm" :title="$t('复制提示词')" @click="copyAiPrompt"><icon name="copy" :size="14"/></button>
             </div>
           </div>
         </section>
@@ -658,43 +666,43 @@ export default {
         <section id="help-faq" class="card help-section">
           <header class="help-section-head">
             <div>
-              <span class="eyebrow">排查</span>
-              <h3>常见问题</h3>
+              <span class="eyebrow">{{ $t('排查') }}</span>
+              <h3>{{ $t('常见问题') }}</h3>
             </div>
           </header>
           <div class="help-faq">
             <article>
-              <h4>日志出现「SSE 录制中断: context canceled」</h4>
-              <p>这表示客户端在流结束前断开了连接，而本次请求又没有可写的缓存（规则关闭缓存，或缓存 Key 被判为 bypass），于是上游请求跟随客户端一起取消，录制随之中断。已收到的内容仍然正常返回给客户端。</p>
-              <p><strong>处理</strong>：给规则开启缓存（可设 TTL 0 永久），这样客户端断开后服务端会继续读完上游并写入缓存；或者保持连接直到事件全部接收完。调试台切换页面、关闭标签页都会触发断开。</p>
+              <h4>{{ $t('日志出现「SSE 录制中断: context canceled」') }}</h4>
+              <p>{{ $t('这表示客户端在流结束前断开了连接，而本次请求又没有可写的缓存（规则关闭缓存，或缓存 Key 被判为 bypass），于是上游请求跟随客户端一起取消，录制随之中断。已收到的内容仍然正常返回给客户端。') }}</p>
+              <p><strong>{{ $t('处理') }}</strong>{{ $t('：给规则开启缓存（可设 TTL 0 永久），这样客户端断开后服务端会继续读完上游并写入缓存；或者保持连接直到事件全部接收完。调试台切换页面、关闭标签页都会触发断开。') }}</p>
             </article>
             <article>
-              <h4>为什么 SSE 请求显示 BYPASS？</h4>
-              <p>BYPASS 表示请求没有走缓存主流程，通常发生在无法读取请求体、规则加载失败、构建上游请求失败，或 SSE 录制被中断时。响应本身可能已经完整流出，需要结合日志里的原因列判断。</p>
+              <h4>{{ $t('为什么 SSE 请求显示 BYPASS？') }}</h4>
+              <p>{{ $t('BYPASS 表示请求没有走缓存主流程，通常发生在无法读取请求体、规则加载失败、构建上游请求失败，或 SSE 录制被中断时。响应本身可能已经完整流出，需要结合日志里的原因列判断。') }}</p>
             </article>
             <article>
-              <h4>修改了缓存内容但没有生效</h4>
-              <p>缓存页可能选中的是副本而不是源本。列表第一项（或标记「生效」的版本）才会被回放；修改其他版本后需要点「设为生效」。SSE 缓存还需确认修改的是当前生效版本。</p>
+              <h4>{{ $t('修改了缓存内容但没有生效') }}</h4>
+              <p>{{ $t('缓存页可能选中的是副本而不是源本。列表第一项（或标记「生效」的版本）才会被回放；修改其他版本后需要点「设为生效」。SSE 缓存还需确认修改的是当前生效版本。') }}</p>
             </article>
             <article>
-              <h4>内置样例无法删除</h4>
-              <p>内置样例在接口与界面两层都限制删除，用于保证帮助文档中的地址始终可用。可以停用或修改参数；内置样例所在分组始终有规则，因此分组本身也无法删除。</p>
+              <h4>{{ $t('内置样例无法删除') }}</h4>
+              <p>{{ $t('内置样例在接口与界面两层都限制删除，用于保证帮助文档中的地址始终可用。可以停用或修改参数；内置样例所在分组始终有规则，因此分组本身也无法删除。') }}</p>
             </article>
             <article>
-              <h4>调试台历史与刚才的响应不一致</h4>
-              <p>历史记录保存在浏览器本地，包含请求模板、路径参数与响应快照。为控制体积，单条响应体最多保存前 48KB，超出时会显示「快照已截断」；超过上限的旧记录会被自动移除。需要完整响应时请重新发送请求。</p>
+              <h4>{{ $t('调试台历史与刚才的响应不一致') }}</h4>
+              <p>{{ $t('历史记录保存在浏览器本地，包含请求模板、路径参数与响应快照。为控制体积，单条响应体最多保存前 48KB，超出时会显示「快照已截断」；超过上限的旧记录会被自动移除。需要完整响应时请重新发送请求。') }}</p>
             </article>
             <article>
-              <h4>上游返回 500，但客户端收到 200</h4>
-              <p>说明规则启用了失败默认响应，且默认响应的状态码配置为 200。日志状态为 FALLBACK 并记录原因；若希望原样返回错误，请关闭失败默认响应。</p>
+              <h4>{{ $t('上游返回 500，但客户端收到 200') }}</h4>
+              <p>{{ $t('说明规则启用了失败默认响应，且默认响应的状态码配置为 200。日志状态为 FALLBACK 并记录原因；若希望原样返回错误，请关闭失败默认响应。') }}</p>
             </article>
             <article>
-              <h4>请求没有命中任何规则</h4>
-              <p>确认访问的是 <code class="mono">/redirect/{分组标识}{规则路径}</code>，方法与本服务方法一致，规则处于启用状态，且分组标识没有被修改。未命中时返回 404 与 <code class="mono">{"error":"no rule matched"}</code>。</p>
+              <h4>{{ $t('请求没有命中任何规则') }}</h4>
+              <p>{{ $t('确认访问的是') }} <code class="mono">{{ $t('/redirect/{分组标识}{规则路径}') }}</code>{{ $t('，方法与本服务方法一致，规则处于启用状态，且分组标识没有被修改。未命中时返回 404 与') }} <code class="mono">{"error":"no rule matched"}</code>{{ $t('。') }}</p>
             </article>
             <article>
-              <h4>通过反向代理访问后管理接口 404</h4>
-              <p>管理资源与 API 使用相对于当前页面的 <code class="mono">admin/</code> 路径。请确认代理地址以 <code class="mono">/admin/</code> 结尾，并将其完整转发到后端 <code class="mono">/admin/</code>；例如 <code class="mono">/proxy/mock/admin/api/groups</code> 应转发到后端 <code class="mono">/admin/api/groups</code>。</p>
+              <h4>{{ $t('通过反向代理访问后管理接口 404') }}</h4>
+              <p>{{ $t('管理资源与 API 使用相对于当前页面的') }} <code class="mono">admin/</code> {{ $t('路径。请确认代理地址以') }} <code class="mono">/admin/</code> {{ $t('结尾，并将其完整转发到后端') }} <code class="mono">/admin/</code>{{ $t('；例如') }} <code class="mono">/proxy/mock/admin/api/groups</code> {{ $t('应转发到后端') }} <code class="mono">/admin/api/groups</code>{{ $t('。') }}</p>
             </article>
           </div>
         </section>
