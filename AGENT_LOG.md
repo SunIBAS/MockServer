@@ -16,8 +16,9 @@ AI/代理每轮修改的项目记录。最新一条在最上方，只追加、�
   - 修改 `README.md`、`README.en.md`：增加 License 与 CI 徽章、文档索引条目及许可证说明段落。
 - 验证：
   - `gofmt -l .` 无输出；`go vet ./...` 通过；`go test ./...` 全部通过；`go build ./...` 通过。
-  - 提交并推送后由 GitHub Actions 验证 `ci.yml`；推送 `v0.1.0` 标签触发的 `release.yml` 需在远端运行后确认。
-- 遗留：无。
+  - 已提交并推送 `d6a2829`（许可证、社区文件、README）；`220ac99`（CI 与发布工作流）及标签 `v0.1.0` 因远端凭据缺少 `workflow` scope 暂未推送。
+- 遗留：
+  - 需更新 GitHub PAT 的 `workflow` scope（或改用其他授权方式）后执行 `git push origin master && git push origin v0.1.0`，再确认 CI 与 Release 工作流运行成功。
 
 ## 2026-12-16 17:03 — 管理前端全面国际化（中文 / English）
 - 执行者：Freecode 编码代理
