@@ -106,24 +106,44 @@ export default {
         </div>
       </div>
 
-      <div class="hero-facts">
-        <div class="fact"><span>监听地址</span><strong class="mono">{{ origin }}</strong></div>
-        <div class="fact"><span>分组</span><strong>{{ fmtNumber(stats.groups) }} 个</strong></div>
-        <div class="fact"><span>规则状态</span><strong>{{ enabledRules }} / {{ rules.length }} 启用</strong></div>
-        <div class="fact"><span>缓存体积</span><strong>{{ fmtBytes(stats.total_bytes) }}</strong></div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span class="stat-icon tone-indigo"><icon name="rules" :size="17"/></span>
+          <span class="hero-stat-body">
+            <span class="hero-stat-label">规则总数</span>
+            <span class="hero-stat-value">{{ fmtNumber(stats.rules) }}</span>
+            <span class="hero-stat-sub">{{ enabledRules }} 条启用 · {{ disabledRules }} 条停用</span>
+          </span>
+        </div>
+        <div class="hero-stat">
+          <span class="stat-icon tone-cyan"><icon name="database" :size="17"/></span>
+          <span class="hero-stat-body">
+            <span class="hero-stat-label">缓存条目</span>
+            <span class="hero-stat-value">{{ fmtNumber(stats.entries) }}</span>
+            <span class="hero-stat-sub">{{ fmtBytes(stats.total_bytes) }} 已存储</span>
+          </span>
+        </div>
+        <div class="hero-stat">
+          <span class="stat-icon tone-amber"><icon name="console" :size="17"/></span>
+          <span class="hero-stat-body">
+            <span class="hero-stat-label">请求总数</span>
+            <span class="hero-stat-value">{{ fmtNumber(totalRequests) }}</span>
+            <span class="hero-stat-sub">{{ fmtNumber(stats.passthrough) }} 透传 · {{ fmtNumber(stats.fallback) }} 默认响应</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="hero-foot">
+        <div class="hero-meta">
+          <span>监听 <code class="mono">{{ origin }}</code></span>
+          <span>{{ fmtNumber(stats.groups) }} 个分组</span>
+        </div>
         <div class="hero-fact-actions">
           <button class="btn btn-sm" @click="actions.navigate('/rules')"><icon name="layers" :size="15"/>管理分组</button>
           <button class="btn btn-sm" @click="actions.navigate('/cache')"><icon name="database" :size="15"/>管理缓存</button>
           <button class="btn btn-sm" @click="actions.navigate('/logs')"><icon name="logs" :size="15"/>查看日志</button>
         </div>
       </div>
-    </section>
-
-    <section class="stats-grid">
-      <stat-card label="规则总数" :value="fmtNumber(stats.rules)" :sub="enabledRules + ' 条启用 · ' + disabledRules + ' 条停用'" icon="rules" tone="indigo"/>
-      <stat-card label="缓存条目" :value="fmtNumber(stats.entries)" :sub="fmtBytes(stats.total_bytes) + ' 已存储'" icon="database" tone="cyan"/>
-      <stat-card label="命中率" :value="hitRate + '%'" :sub="fmtNumber(stats.hits) + ' HIT / ' + fmtNumber(stats.misses) + ' MISS'" icon="zap" tone="green"/>
-      <stat-card label="请求总数" :value="fmtNumber(totalRequests)" :sub="fmtNumber(stats.passthrough) + ' 透传 · ' + fmtNumber(stats.fallback) + ' 默认响应'" icon="console" tone="amber"/>
     </section>
 
     <section class="card cache-composition">
@@ -148,7 +168,7 @@ export default {
       </div>
     </section>
 
-    <div class="overview-columns">
+    <div class="overview-columns three">
       <section class="card recent-card">
         <header class="card-head">
           <div>
@@ -163,8 +183,8 @@ export default {
           </empty-state>
         </div>
         <div v-else class="table-wrap compact-table">
-          <table class="table">
-            <thead><tr><th>时间</th><th>请求</th><th>规则</th><th>缓存</th><th class="num">耗时</th><th>状态</th></tr></thead>
+          <table class="table recent-table">
+            <thead><tr><th>时间</th><th>请求</th><th>规则</th><th>缓存</th><th>状态</th></tr></thead>
             <tbody>
               <tr v-for="l in recentLogs" :key="l.id">
                 <td class="muted nowrap">{{ fmtClock(l.ts) }}</td>
@@ -176,7 +196,6 @@ export default {
                 </td>
                 <td class="ellipsis" :title="l.rule_name">{{ l.rule_name || '—' }}</td>
                 <td><cache-badge :cache="l.cache"/></td>
-                <td class="num muted">{{ fmtDuration(l.duration_ms) }}</td>
                 <td><status-badge :status="l.status"/></td>
               </tr>
             </tbody>
@@ -215,9 +234,7 @@ export default {
           </button>
         </div>
       </section>
-    </div>
 
-    <div class="overview-columns lower single">
       <section class="card error-card">
         <header class="card-head">
           <div>

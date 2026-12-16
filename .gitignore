@@ -1,36 +1,53 @@
-# ---- 运行产物 ----
-mock_server.exe
-mock_server.exe~
-mock_server.new.exe
-mock_server.db
-mock_server.db-*
+# ---- 运行与构建产物（不进版本库）----
+/bin/
+/data/
+/logs/
+/mock_server
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# ---- 数据库、导出包与日志 ----
 *.db
 *.db-shm
 *.db-wal
 *.db-journal
+*.sqlite
+*.sqlite3
+*.pack
 *.log
 
 # ---- 本机配置与临时文件 ----
 .env
 .env.*
+!.env.example
 .local/
 .freebuff/
+.claude/
+.cursor/
 _ui_review/
 tmp/
+temp/
 *.bak
 *.tmp
+*.orig
+*.rej
 
-# ---- Go ----
+# ---- Go 测试与性能分析 ----
 *.test
 *.out
 coverage.out
 coverage.html
+*.prof
 
-# ---- 编辑器与系统 ----
+# ---- 编辑器与操作系统 ----
 .idea/
 .vscode/
 *.swp
 *.swo
+*~
 .DS_Store
 Thumbs.db
 desktop.ini

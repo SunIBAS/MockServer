@@ -9,8 +9,12 @@ import (
 
 // ListEntriesFullByRule 返回某规则下全部缓存条目（含请求/响应体），按创建时间升序。
 func (s *Store) ListEntriesFullByRule(ruleID string) ([]FullEntry, error) {
-	rows, err := s.db.Query(`SELECT `+entryCols+`, e.resp_headers, e.req_headers, e.body, e.req_body, e.sse_delays
-		FROM cache_entries e LEFT JOIN rules r ON r.id = e.rule_id
+	db, _, err := s.cacheDBForGroup(s.groupIDOfRule(ruleID))
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.Query(`SELECT `+entryCols+`, e.resp_headers, e.req_headers, e.body, e.req_body, e.sse_delays
+		FROM cache_entries e
 		WHERE e.rule_id = ? ORDER BY e.created_at ASC`, ruleID)
 	if err != nil {
 		return nil, err
@@ -21,12 +25,13 @@ func (s *Store) ListEntriesFullByRule(ruleID string) ([]FullEntry, error) {
 		var fe FullEntry
 		var expires sql.NullString
 		var respHdr, reqHdr, vars, sseDelays string
-		if err := rows.Scan(&fe.KeyHash, &fe.RuleID, &fe.RuleName, &fe.Method, &fe.KeyDisplay, &fe.TargetURL,
+		if err := rows.Scan(&fe.KeyHash, &fe.RuleID, &fe.Method, &fe.KeyDisplay, &fe.TargetURL,
 			&fe.Status, &fe.ContentType, &fe.BodySize, &fe.ReqBodySize, &fe.CreatedAt, &expires, &fe.Hits, &vars, &fe.Priority,
 			&respHdr, &reqHdr, &fe.Body, &fe.ReqBody, &sseDelays); err != nil {
 			return nil, err
 		}
 		fe.ExpiresAt = expires.String
+		fe.RuleName = s.ruleNameOf(fe.RuleID)
 		fe.RespHeaders = map[string][]string{}
 		fe.ReqHeaders = map[string][]string{}
 		_ = json.Unmarshal([]byte(respHdr), &fe.RespHeaders)
@@ -65,6 +70,11 @@ type ImportedEntry struct {
 
 // ImportEntry 以导入内容整体覆盖缓存条目及其副本列表。
 func (s *Store) ImportEntry(e *ImportedEntry, variants []EntryVariant) error {
+	// 与迁移互斥：导入不能把条目写进正在搬离的源库。
+	if err := s.beginCacheWrite(); err != nil {
+		return err
+	}
+	defer s.endCacheWrite()
 	if e.KeyHash == "" {
 		return errors.New("缓存 Key 不能为空")
 	}
@@ -87,7 +97,11 @@ func (s *Store) ImportEntry(e *ImportedEntry, variants []EntryVariant) error {
 	if hits < 0 {
 		hits = 0
 	}
-	tx, err := s.db.Begin()
+	cdb, _, cErr := s.cacheDBForGroup(s.groupIDOfRule(e.RuleID))
+	if cErr != nil {
+		return cErr
+	}
+	tx, err := cdb.Begin()
 	if err != nil {
 		return err
 	}

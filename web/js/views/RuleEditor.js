@@ -8,7 +8,7 @@ import {
 const { reactive, ref, computed, watch, onMounted, nextTick } = window.Vue;
 
 const MODES = Object.entries(MODE_META).map(([key, meta]) => ({ key, ...meta }));
-const MODE_ICONS = { normal: 'database', passthrough: 'arrowRight', intercept: 'shield' };
+const MODE_ICONS = { normal: 'database', passthrough: 'arrowRight', intercept: 'shield', mock: 'zap' };
 const FALLBACK_SKIP_HEADERS = new Set([
   'content-length', 'transfer-encoding', 'connection', 'content-encoding', 'keep-alive',
 ]);
@@ -258,6 +258,16 @@ function blankRule() {
     },
     examples: {},
     ws: { enabled: false, groups: [], unsolicited: [] },
+    mock_response: {
+      status: 200,
+      content_type: 'application/json; charset=utf-8',
+      delay_ms: 0,
+      body: '{\n  "code": 0,\n  "data": {\n    "message": "ok"\n  }\n}',
+      dataset: null,
+      active_scenario: '',
+      conditional_text: '',
+      scenarios: [],
+    },
     cache_enabled: true,
     cache_ttl: 0,
     cache_status: [],
@@ -361,6 +371,43 @@ function normalizeDraft(rule) {
   }));
   d.allow_match_only = !!rule.allow_match_only;
   d.ws = normalizeWS(rule.ws);
+  const mr = rule.mock_response || {};
+  const fmtTpl = (tpl, body) => {
+    if (tpl !== undefined && tpl !== null && tpl !== '') {
+      try { return typeof tpl === 'string' ? tpl : JSON.stringify(tpl, null, 2); } catch { /* ignore */ }
+    }
+    return body || '';
+  };
+  d.mock_response = {
+    status: Number(mr.status || 200),
+    content_type: mr.content_type || 'application/json; charset=utf-8',
+    delay_ms: Math.max(0, Number(mr.delay_ms || 0)),
+    body: mr.dataset ? fmtTpl(mr.template, mr.body || '') : fmtTpl(mr.template, mr.body || '{\n  "code": 0,\n  "data": {}\n}'),
+    dataset: mr.dataset ? {
+      name: String(mr.dataset.name || ''),
+      op: String(mr.dataset.op || 'list'),
+      id_param: String(mr.dataset.id_param || 'id'),
+      envelope: String(mr.dataset.envelope || 'data'),
+      default_size: Number(mr.dataset.default_size || 10),
+      page_param: String(mr.dataset.page_param || ''),
+      size_param: String(mr.dataset.size_param || ''),
+      search_param: String(mr.dataset.search_param || ''),
+      sort_param: String(mr.dataset.sort_param || ''),
+      _filter_text: Array.isArray(mr.dataset.filter_fields) ? mr.dataset.filter_fields.join(', ') : '',
+      _preset_text: mr.dataset.preset ? fmtTpl({}, JSON.stringify(mr.dataset.preset)) : '',
+    } : null,
+    active_scenario: mr.active_scenario || '',
+    conditional_text: Array.isArray(mr.conditional_scenarios) && mr.conditional_scenarios.length
+      ? JSON.stringify(mr.conditional_scenarios, null, 2) : '',
+    scenarios: (Array.isArray(mr.scenarios) ? mr.scenarios : []).map((sc, idx) => ({
+      id: sc.id || ('scenario-' + (idx + 1)),
+      name: sc.name || sc.id || ('场景 ' + (idx + 1)),
+      status: Number(sc.status || 200),
+      content_type: sc.content_type || 'application/json; charset=utf-8',
+      delay_ms: Math.max(0, Number(sc.delay_ms || 0)),
+      body: fmtTpl(sc.template, sc.body || '{}'),
+    })),
+  };
   d.examples = {};
   for (const [k, v] of Object.entries(rule.examples || {})) d.examples[k] = String(v ?? '');
 
@@ -478,6 +525,10 @@ export default {
     const modeInfo = computed(() => modeMeta(draft.mode));
     const isIntercept = computed(() => draft.mode === 'intercept');
     const isPassthrough = computed(() => draft.mode === 'passthrough');
+    const isMock = computed(() => draft.mode === 'mock');
+    const mockPreviewText = ref('');
+    const mockPreviewErr = ref('');
+    const mockPreviewLoading = ref(false);
     const cacheHint = computed(() => {
       if (isIntercept.value) return '拦截模式必须开启缓存：命中直接返回，未命中返回默认响应。';
       if (isPassthrough.value) return '透传模式每次都会回源，缓存用于记录最后一次响应。';
@@ -708,6 +759,74 @@ export default {
           delay_ms: Math.max(0, Number(f.delay_ms || 0)),
         })),
       };
+      if (p.mode === 'mock') {
+        const mr = draft.mock_response || {};
+        const splitTpl = (text, ct) => {
+          const s = String(text || '').trim();
+          if (s && String(ct || 'json').toLowerCase().includes('json')) {
+            try { return { template: JSON.parse(s), body: '' }; } catch { /* fallback to text body */ }
+          }
+          return { body: String(text || '') };
+        };
+        const ds = mr.dataset && String(mr.dataset.name || '').trim() ? {
+          name: String(mr.dataset.name).trim(),
+          op: String(mr.dataset.op || 'list').trim(),
+          id_param: String(mr.dataset.id_param || 'id').trim(),
+          envelope: String(mr.dataset.envelope || 'data').trim(),
+          default_size: Number(mr.dataset.default_size || 10) || 10,
+          page_param: String(mr.dataset.page_param || '').trim(),
+          size_param: String(mr.dataset.size_param || '').trim(),
+          search_param: String(mr.dataset.search_param || '').trim(),
+          sort_param: String(mr.dataset.sort_param || '').trim(),
+          filter_fields: String(mr.dataset._filter_text || '').split(/[\s,，]+/).map(x => x.trim()).filter(Boolean),
+        } : null;
+        if (ds) {
+          const presetRaw = String(mr.dataset._preset_text || '').trim();
+          if (presetRaw) {
+            try {
+              const preset = JSON.parse(presetRaw);
+              if (!preset || typeof preset !== 'object' || Array.isArray(preset)) throw new Error('必须是 JSON 对象');
+              ds.preset = preset;
+            } catch (e) {
+              throw new Error('数据集 preset JSON 无效：' + e.message);
+            }
+          }
+        }
+        let conditional = [];
+        const condRaw = String(mr.conditional_text || '').trim();
+        if (condRaw) {
+          try {
+            conditional = JSON.parse(condRaw);
+            if (!Array.isArray(conditional)) throw new Error('必须是 JSON 数组');
+          } catch (e) {
+            throw new Error('条件场景 conditional_scenarios JSON 无效：' + e.message);
+          }
+        }
+        const base = ds ? {} : splitTpl(mr.body, mr.content_type);
+        p.mock_response = {
+          status: Number(mr.status) || 200,
+          content_type: String(mr.content_type || 'application/json; charset=utf-8').trim(),
+          delay_ms: Math.max(0, Number(mr.delay_ms || 0)),
+          active_scenario: String(mr.active_scenario || '').trim(),
+          ...base,
+          ...(ds ? { dataset: ds } : {}),
+          ...(conditional.length ? { conditional_scenarios: conditional } : {}),
+          scenarios: (mr.scenarios || []).map((sc, idx) => {
+            const sub = splitTpl(sc.body, sc.content_type);
+            return {
+              id: String(sc.id || ('scenario-' + (idx + 1))).trim(),
+              name: String(sc.name || sc.id || ('场景 ' + (idx + 1))).trim(),
+              status: Number(sc.status) || 200,
+              content_type: String(sc.content_type || 'application/json; charset=utf-8').trim(),
+              delay_ms: Math.max(0, Number(sc.delay_ms || 0)),
+              ...sub,
+            };
+          }),
+        };
+        p.upstream = null;
+      } else {
+        delete p.mock_response;
+      }
       return p;
     }
 
@@ -769,6 +888,86 @@ export default {
       }
       if (mode === 'intercept' && !draft.fallback.enabled) {
         actions.notify('拦截模式未命中缓存时返回默认响应，请在下方配置', 'info', 3200);
+      }
+      if (mode === 'mock' && isNew.value) {
+        draft.cache_enabled = false;
+      }
+    }
+
+    function addMockScenario() {
+      if (!draft.mock_response) draft.mock_response = { status: 200, content_type: 'application/json; charset=utf-8', delay_ms: 0, body: '{}', dataset: null, active_scenario: '', conditional_text: '', scenarios: [] };
+      const idx = (draft.mock_response.scenarios || []).length + 1;
+      draft.mock_response.scenarios.push({
+        id: 'scene-' + idx,
+        name: '异常场景 ' + idx,
+        status: 500,
+        content_type: 'application/json; charset=utf-8',
+        delay_ms: 0,
+        body: '{\n  "code": 500,\n  "message": "模拟异常"\n}',
+      });
+    }
+
+    function bindMockDataset() {
+      if (!draft.mock_response) draft.mock_response = { status: 200, content_type: 'application/json; charset=utf-8', delay_ms: 0, body: '', dataset: null, active_scenario: '', conditional_text: '', scenarios: [] };
+      draft.mock_response.dataset = {
+        name: '',
+        op: draft.mock.method === 'POST' ? 'create' : (draft.mock.method === 'DELETE' ? 'delete' : (draft.mock.path || '').includes('${') ? (draft.mock.method === 'PATCH' ? 'patch' : (draft.mock.method === 'PUT' ? 'update' : 'get')) : 'list'),
+        id_param: 'id',
+        envelope: 'data',
+        default_size: 10,
+        page_param: '',
+        size_param: '',
+        search_param: '',
+        sort_param: '',
+        _filter_text: '',
+        _preset_text: '',
+      };
+    }
+
+    function removeMockDataset() {
+      if (!draft.mock_response) return;
+      draft.mock_response.dataset = null;
+      if (!draft.mock_response.body) {
+        draft.mock_response.body = '{\n  "code": 0,\n  "data": {}\n}';
+      }
+    }
+
+    function removeMockScenario(idx) {
+      const list = draft.mock_response?.scenarios;
+      if (!Array.isArray(list)) return;
+      const removed = list.splice(idx, 1)[0];
+      if (removed && draft.mock_response.active_scenario === removed.id) {
+        draft.mock_response.active_scenario = '';
+      }
+    }
+
+    async function previewMock() {
+      const ds = draft.mock_response?.dataset;
+      if (ds && String(ds.name || '').trim()) {
+        mockPreviewErr.value = '';
+        mockPreviewText.value = `该规则已绑定有状态数据集「${ds.name}」（${ds.op}），响应数据来自 SQLite 数据集表而非模板。\n请保存后直接请求入口地址（/redirect/${groupSlug.value || '{分组}'}${effectiveLocalPath.value || ''}）验证；如需重置数据，可在下方数据集管理中重置。`;
+        return;
+      }
+      mockPreviewLoading.value = true;
+      mockPreviewErr.value = '';
+      try {
+        const mr = draft.mock_response || {};
+        const sc = mr.active_scenario ? (mr.scenarios || []).find(s => s.id === mr.active_scenario) : null;
+        const raw = sc ? sc.body : mr.body;
+        const ct = (sc ? sc.content_type : mr.content_type) || 'application/json; charset=utf-8';
+        const payload = { content_type: ct, vars: { ...(draft.examples || {}) } };
+        if (ct.toLowerCase().includes('json')) {
+          try { payload.template = JSON.parse(raw); } catch { payload.body = raw; }
+        } else {
+          payload.body = raw;
+        }
+        const res = await api.aiPreview(payload);
+        mockPreviewText.value = res.rendered !== undefined ? JSON.stringify(res.rendered, null, 2) : (res.rendered_text || '');
+      } catch (e) {
+        mockPreviewErr.value = e.message;
+        mockPreviewText.value = '';
+      } finally {
+        mockPreviewLoading.value = false;
       }
     }
 
@@ -1224,7 +1423,8 @@ export default {
       nameInput, nameError, focusName,
       importOpen, importKind, importText, importURL, importPick, importError, importMeta, curlCandidates,
       openImport, closeImport, applyImport,
-      selectedGroup, groupSlug, effectiveLocalPath, modeInfo, isIntercept, isPassthrough, cacheHint,
+      selectedGroup, groupSlug, effectiveLocalPath, modeInfo, isIntercept, isPassthrough, isMock, cacheHint,
+      mockPreviewText, mockPreviewErr, mockPreviewLoading, previewMock, addMockScenario, removeMockScenario, bindMockDataset, removeMockDataset,
       MODES, MODE_ICONS, setMode,
       fbPickerOpen, fbEntries, fbLoading, fbQuery, fbError,
       loadFallbackEntries, searchFallback, openFallbackPicker, pickFallback, addFallbackHeader, clearFallback,
@@ -1515,7 +1715,141 @@ export default {
             </div>
           </section>
 
-          <section class="card request-builder upstream-builder">
+          <section v-if="isMock" class="card request-builder upstream-builder">
+            <header class="builder-head">
+              <div class="builder-title">
+                <span class="builder-icon upstream"><icon name="zap" :size="18"/></span>
+                <div><h3>模拟响应</h3><p>无需上游 · 支持 Mock.js 模板与多场景切换</p></div>
+              </div>
+              <button type="button" class="btn btn-sm" @click="previewMock" :disabled="mockPreviewLoading">
+                <icon name="play" :size="14"/>{{ mockPreviewLoading ? '生成中…' : '预览生成结果' }}
+              </button>
+            </header>
+            <div class="builder-body">
+              <div class="pane-note">
+                <icon name="info" :size="16"/>
+                <span>支持 <code>list|10</code>、<code>id|+1</code>、<code>role|1</code>、<code>@cname</code>、<code>@email</code>、<code>@uuid</code> 及 <code>&#36;{变量名}</code> / <code>&#36;{int:page|1}</code>。在下方「缓存策略」中开启缓存即落盘，关闭则每次实时重新生成。</span>
+              </div>
+
+              <div class="kv-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+                <label class="field-block" style="margin:0">
+                  <span class="field-label">当前生效场景</span>
+                  <select v-model="draft.mock_response.active_scenario" class="input">
+                    <option value="">默认响应</option>
+                    <option v-for="sc in draft.mock_response.scenarios" :key="sc.id" :value="sc.id">{{ sc.name || sc.id }} ({{ sc.status }})</option>
+                  </select>
+                </label>
+                <label class="field-block" style="margin:0">
+                  <span class="field-label">默认状态码</span>
+                  <input v-model.number="draft.mock_response.status" type="number" min="100" max="599" class="input mono">
+                </label>
+                <label class="field-block" style="margin:0">
+                  <span class="field-label">模拟延迟 (ms)</span>
+                  <input v-model.number="draft.mock_response.delay_ms" type="number" min="0" max="60000" class="input mono">
+                </label>
+              </div>
+
+              <div class="field-block">
+                <label class="field-label">Content-Type</label>
+                <input v-model="draft.mock_response.content_type" class="input mono" placeholder="application/json; charset=utf-8" spellcheck="false">
+              </div>
+
+              <div class="field-block">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                  <span class="field-label" style="margin:0">数据来源</span>
+                  <button v-if="!draft.mock_response.dataset" type="button" class="btn btn-sm" @click="bindMockDataset">+ 绑定有状态数据集（CRUD）</button>
+                  <button v-else type="button" class="btn btn-ghost btn-sm" @click="removeMockDataset">解绑数据集（改回静态模板）</button>
+                </div>
+                <div v-if="draft.mock_response.dataset" style="border:1px solid var(--border);border-radius:8px;padding:10px">
+                  <div class="pane-note" style="margin-top:0">
+                    <icon name="info" :size="16"/>
+                    <span>此规则的列表/详情/创建/更新/删除数据直接来自 SQLite 数据集表，不再使用下方响应模板；配置的命名场景（如 401/500）仍会优先覆盖。</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px">
+                    <label class="field-block" style="margin:0">
+                      <span class="field-label">数据集名称（同分组内唯一）</span>
+                      <input v-model="draft.mock_response.dataset.name" class="input mono" placeholder="如 users" spellcheck="false">
+                    </label>
+                    <label class="field-block" style="margin:0">
+                      <span class="field-label">操作类型</span>
+                      <select v-model="draft.mock_response.dataset.op" class="input">
+                        <option value="list">list（分页/过滤/搜索/排序）</option>
+                        <option value="get">get（按 ID 详情）</option>
+                        <option value="create">create（新增）</option>
+                        <option value="update">update（整体更新）</option>
+                        <option value="patch">patch（局部更新）</option>
+                        <option value="patch_all">patch_all（按 Query 批量更新）</option>
+                        <option value="delete">delete（删除）</option>
+                        <option value="batch_delete">batch_delete（批量删除）</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px">
+                    <label class="field-block" style="margin:0">
+                      <span class="field-label">主键参数名</span>
+                      <input v-model="draft.mock_response.dataset.id_param" class="input mono" placeholder="id">
+                    </label>
+                    <label class="field-block" style="margin:0">
+                      <span class="field-label">响应信封</span>
+                      <select v-model="draft.mock_response.dataset.envelope" class="input">
+                        <option value="data">data（{data, meta}）</option>
+                        <option value="code">code（{code:0, data}）</option>
+                        <option value="raw">raw（原始数组/对象）</option>
+                      </select>
+                    </label>
+                    <label class="field-block" style="margin:0">
+                      <span class="field-label">默认每页条数</span>
+                      <input v-model.number="draft.mock_response.dataset.default_size" type="number" min="1" max="500" class="input mono">
+                    </label>
+                  </div>
+                  <label class="field-block" style="margin-top:8px">
+                    <span class="field-label">允许过滤字段白名单（逗号分隔，留空允许所有 Query）</span>
+                    <input v-model="draft.mock_response.dataset._filter_text" class="input mono" placeholder="role, status, category">
+                  </label>
+                  <label class="field-block" style="margin-top:8px">
+                    <span class="field-label">预设 Body preset（可选 JSON，无请求体时作为 patch/patch_all 默认更新内容）</span>
+                    <textarea v-model="draft.mock_response.dataset._preset_text" class="input mono" rows="2" spellcheck="false" placeholder='{"read": true}'></textarea>
+                  </label>
+                </div>
+              </div>
+
+              <div v-if="!draft.mock_response.dataset" class="field-block">
+                <label class="field-label">默认响应模板（JSON 或纯文本）</label>
+                <textarea v-model="draft.mock_response.body" class="input mono" rows="9" spellcheck="false" placeholder='{"code":0,"list|5":[{"id|+1":1,"name":"@cname"}]}'></textarea>
+              </div>
+
+              <div v-if="mockPreviewErr" class="pane-note" style="color:var(--red)">{{ mockPreviewErr }}</div>
+              <div v-if="mockPreviewText" class="field-block">
+                <label class="field-label">实时渲染预览</label>
+                <pre class="code-box mono" style="max-height:220px;overflow:auto;margin:0">{{ mockPreviewText }}</pre>
+              </div>
+
+              <div class="field-block" style="margin-top:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                  <span class="field-label" style="margin:0">命名场景（空数据 / 401 / 500 等）</span>
+                  <button type="button" class="btn btn-sm" @click="addMockScenario">+ 添加场景</button>
+                </div>
+                <div v-for="(sc, idx) in draft.mock_response.scenarios" :key="idx" style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">
+                  <div style="display:grid;grid-template-columns:1fr 1fr 80px 80px auto;gap:6px;margin-bottom:6px;align-items:center">
+                    <input v-model="sc.id" class="input mono" placeholder="场景 ID（如 unauth）" spellcheck="false">
+                    <input v-model="sc.name" class="input" placeholder="名称（如 未登录）">
+                    <input v-model.number="sc.status" type="number" min="100" max="599" class="input mono" title="状态码">
+                    <input v-model.number="sc.delay_ms" type="number" min="0" max="60000" class="input mono" title="延迟 ms">
+                    <button type="button" class="btn btn-ghost btn-sm" @click="removeMockScenario(idx)">删除</button>
+                  </div>
+                  <textarea v-model="sc.body" class="input mono" rows="3" spellcheck="false" placeholder='{"code":401,"message":"未登录"}'></textarea>
+                </div>
+                <div class="field-block" style="margin-top:10px">
+                  <label class="field-label">条件场景 conditional_scenarios（可选 JSON 数组；按顺序匹配 Query/Header，未手动指定生效场景时生效）</label>
+                  <textarea v-model="draft.mock_response.conditional_text" class="input mono" rows="3" spellcheck="false"
+                    placeholder='[{"scenario":"unauth","when":{"source":"header","name":"Authorization","op":"missing"}}]'></textarea>
+                  <p class="field-hint">source: query/header；op: missing/present/invalid（invalid 可配 format: int/number/date/regex 与 pattern）。</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section v-else class="card request-builder upstream-builder">
             <header class="builder-head">
               <div class="builder-title">
                 <span class="builder-icon upstream"><icon name="arrowRight" :size="18"/></span>

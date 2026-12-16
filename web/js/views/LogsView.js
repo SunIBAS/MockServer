@@ -143,7 +143,7 @@ export default {
     };
   },
   template: `
-  <div class="view logs-view">
+  <div class="view logs-view scroll-view">
     <header class="view-head">
       <div>
         <span class="eyebrow">请求追踪</span>

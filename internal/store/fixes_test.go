@@ -68,12 +68,17 @@ func TestPurgeExpired(t *testing.T) {
 		}
 	}
 	// 直接改库模拟过期：stale 已过期，live 未来过期，forever 永不过期。
-	past := time.Now().UTC().Add(-time.Minute).Format(time.RFC3339Nano)
-	future := time.Now().UTC().Add(time.Hour).Format(time.RFC3339Nano)
-	if _, err := st.db.Exec(`UPDATE cache_entries SET expires_at=? WHERE key_hash=?`, past, "stale"); err != nil {
+	// 缓存表在默认缓存库中，不在系统库。
+	cdb, _, err := st.touchCache(st.defaultCacheIDOr())
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.db.Exec(`UPDATE cache_entries SET expires_at=? WHERE key_hash=?`, future, "live"); err != nil {
+	past := time.Now().UTC().Add(-time.Minute).Format(time.RFC3339Nano)
+	future := time.Now().UTC().Add(time.Hour).Format(time.RFC3339Nano)
+	if _, err := cdb.Exec(`UPDATE cache_entries SET expires_at=? WHERE key_hash=?`, past, "stale"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cdb.Exec(`UPDATE cache_entries SET expires_at=? WHERE key_hash=?`, future, "live"); err != nil {
 		t.Fatal(err)
 	}
 

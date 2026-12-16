@@ -4,22 +4,25 @@
 
 ## 项目概览
 
-- Mock Server：Go 编写的本地缓存代理。每条规则同时描述「本服务请求」与「上游请求」，通过 `${变量名}` 关联；支持正常/透传/拦截三种模式、任意跨域、WebSocket 录制与回放、SQLite 持久化。
+- Mock Server：Go 编写的本地缓存代理与 AI 友好的 Mock 服务。每条规则同时描述「本服务请求」与「上游请求」，通过 `${变量名}` 关联；支持正常/透传/拦截/模拟四种模式、Mock.js 风格模板引擎、有状态 CRUD 数据集、MCP 协议接入、任意跨域、SSE/WebSocket 录制与回放、多 SQLite 持久化。
 - 入口：`main.go`；管理界面在 `web/`，通过 `//go:embed web` 在编译时嵌入二进制。
-- 运行：`go run .`，或 `mock_server.exe`（默认 `127.0.0.1:8080`，管理台 `/admin/`）。
-- 构建：`go build -o mock_server.exe .`；`restart.bat` 会先结束本目录的 `mock_server.exe` 再重新编译，`start.bat` 直接运行现有 exe。
+- 运行：`go run .`，或 `bin\mock_server.exe`（默认 `127.0.0.1:8080`，管理台 `/admin/`）。
+- 构建：`go build -o bin\mock_server.exe .`；构建与启动脚本都在 `scripts/`（双击即可）：`scripts\build.bat` 只构建，`scripts\restart.bat` 会先结束 `bin\mock_server.exe` 再重新编译并启动，`scripts\start.bat` 直接运行现有 exe；根目录的 `build-start.bat` 是构建并启动的快捷入口。
 - 测试：`go test ./...`。
 - 演示上游：`go run ./cmd/demo-upstream`。
 
 ## 目录
 
-- `internal/rule/`：规则模型、路径与模板编译、变量映射、缓存 Key。
-- `internal/proxy/`：缓存代理核心（singleflight、转发、回放、WebSocket 录制/回放）。
-- `internal/store/`：SQLite 存储（规则/缓存/请求日志/设置）。
+- `internal/rule/`：规则模型、路径与模板编译、变量映射、条件场景、缓存 Key。
+- `internal/proxy/`：缓存代理核心（singleflight、转发、回放、纯模拟执行、SSE/WebSocket 录制与回放）。
+- `internal/store/`：多 SQLite 存储（系统库：分组/规则/数据集/日志/设置；缓存库：缓存条目/副本与在线迁移）。
+- `internal/mockgen/`：Mock.js 风格模板生成引擎、变量插值与内置占位符。
+- `internal/dataset/`：有状态 CRUD 数据集引擎（分页/过滤/排序/校验/派生字段/约定）。
+- `internal/mcp/`：MCP（JSON-RPC 2.0）服务端，支持 Streamable HTTP（`/admin/mcp`）与 stdio（`-mcp`）。
 - `internal/wsproto/`：RFC 6455 握手与帧编解码。
 - `internal/builtin/`：内置测试样例与进程内虚拟上游 `builtin.mock`。
-- `internal/admin/`：管理 REST API。
-- `web/`：Vue 3 管理界面（内嵌，无独立构建步骤）。
+- `internal/admin/`：管理 REST API、声明式 AI 接口（`/admin/api/ai/*`）与导出导入。
+- `web/`：Vue 3 管理界面（内嵌，无独立构建步骤）与面向 AI 的 `ai.md`。
 - `cmd/demo-upstream/`：本地演示上游。
 - `docs/`：历史审查、项目分析与接口验收报告（`docs/reports/`）。
 
@@ -32,7 +35,7 @@
 
 ## 交易数据与产物
 
-- `mock_server.db`、`mock_server.db-wal`、`mock_server.db-shm`、`mock_server.exe`、`mock_server.exe~`、`*.log` 都是运行产物，不纳入版本控制，不手工编辑。
+- `bin\`（`mock_server.exe` 等）、`data\`（`mock_server.db*`）、`logs\`（`*.log`）都是运行产物，不纳入版本控制，不手工编辑。
 - `docs/CODE_REVIEW_REPORT.md` 是历史审查记录，只作参考，不是当前缺陷清单。
 
 ## 修改记录（每轮必做）

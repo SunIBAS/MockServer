@@ -1,4 +1,5 @@
 import { state, actions } from '../store.js';
+import { api } from '../api.js';
 import {
   fmtBytes, truncate, ruleMethod, ruleUpstreamMethod, ruleUpstreamURL, ttlLabel, countVars, fmtRelative,
   modeMeta, ruleEffectivePath,
@@ -6,7 +7,7 @@ import {
 
 const { computed, reactive, ref, onMounted } = window.Vue;
 
-const MODE_KEYS = ['normal', 'passthrough', 'intercept'];
+const MODE_KEYS = ['normal', 'passthrough', 'intercept', 'mock'];
 
 // 新建规则时的起步模板：只填常用默认值，进入编辑器后仍可全改。
 const RULE_TEMPLATES = [
@@ -55,7 +56,7 @@ function deepClone(v) {
 }
 
 function blankGroup() {
-  return { id: '', name: '', slug: '', description: '' };
+  return { id: '', name: '', slug: '', description: '', cache_db_id: '', cache_db_name: '' };
 }
 
 function slugify(text) {
@@ -86,6 +87,10 @@ export default {
     const pickerGroup = ref('');
     const pickerName = ref('');
     const pickerTemplate = ref('blank');
+
+    const datasets = ref([]);
+    const datasetsLoaded = ref(false);
+    const datasetBusy = reactive({});
 
     const duplicateOpen = ref(false);
     const duplicateSrc = ref(null);
@@ -122,6 +127,8 @@ export default {
     const groupError = ref('');
     const groupSaving = ref(false);
     const groupSlugTouched = ref(false);
+
+    const cacheDBOptions = computed(() => (state.sqliteDBs || []).filter(d => d.kind === 'cache'));
 
     const counts = computed(() => {
       const list = state.rules || [];
@@ -291,13 +298,19 @@ export default {
       groupSlugTouched.value = false;
       groupError.value = '';
       groupModalOpen.value = true;
+      actions.loadSQLiteDBs({ silent: true });
     }
     function openEditGroup(g) {
       groupModalMode.value = 'edit';
-      Object.assign(groupForm, { id: g.id, name: g.name, slug: g.slug, description: g.description || '' });
+      Object.assign(groupForm, {
+        id: g.id, name: g.name, slug: g.slug, description: g.description || '',
+        cache_db_id: g.cache_db_id || '', cache_db_name: g.cache_db_name || '',
+        _origCacheDbId: g.cache_db_id || '',
+      });
       groupSlugTouched.value = true;
       groupError.value = '';
       groupModalOpen.value = true;
+      actions.loadSQLiteDBs({ silent: true });
     }
     function closeGroupModal() {
       groupModalOpen.value = false;
@@ -321,13 +334,37 @@ export default {
       }
       groupSaving.value = true;
       try {
-        const payload = { name: groupForm.name.trim(), slug: groupForm.slug.trim(), description: groupForm.description.trim() };
+        // 编辑且改了绑库：先迁移（带预览与二次确认），成功后再保存名称/标识/描述，避免数据落在旧库读不到。
+        const origCacheDbId = groupForm._origCacheDbId || '';
+        const nextCacheDbId = groupForm.cache_db_id || '';
+        const changingBind = groupModalMode.value === 'edit' && nextCacheDbId !== origCacheDbId;
+        if (changingBind && state.migration) {
+          groupError.value = '有未完成的缓存迁移，请先到「设置」页恢复完成，再改绑分组';
+          return;
+        }
+        let migrated = false;
+        if (changingBind) {
+          const g = state.groups.find(x => x.id === groupForm.id)
+            || { id: groupForm.id, name: groupForm.name, cache_db_id: origCacheDbId };
+          migrated = await actions.migrateGroupCache(g, nextCacheDbId);
+          if (!migrated) {
+            groupError.value = '切换缓存库未完成（已取消或失败），分组未保存；可在「设置」页查看迁移状态并恢复';
+            return;
+          }
+        }
+        const payload = {
+          name: groupForm.name.trim(), slug: groupForm.slug.trim(), description: groupForm.description.trim(),
+          cache_db_id: nextCacheDbId,
+        };
         const saved = groupModalMode.value === 'create'
           ? await actions.createGroup(payload)
           : await actions.updateGroup(groupForm.id, payload);
         if (saved) {
           if (groupModalMode.value === 'create') state.rulesGroup = saved.id;
           closeGroupModal();
+        } else if (migrated) {
+          // 迁移已改绑成功，只是名称/标识没保存：提示不要重复改绑，只改文本后重试。
+          groupError.value = '缓存已迁移并改绑成功，但分组名称/标识未保存；请只修改名称或标识后重新保存（不要再改绑）';
         } else {
           groupError.value = '保存失败，请检查分组标识是否已被占用';
         }
@@ -433,12 +470,69 @@ export default {
       }
     }
 
+    function datasetOpLabel(op) {
+      const map = { list: 'list 列表', get: 'get 详情', create: 'create 创建', update: 'update 更新', patch: 'patch 局部更新', delete: 'delete 删除', batch_delete: 'batch_delete 批量删除' };
+      return map[op] || op || '—';
+    }
+
+    function datasetInfo(r) {
+      return (r.mock_response && r.mock_response.dataset) || null;
+    }
+
+    async function loadDatasets() {
+      try {
+        const list = await api.datasets();
+        datasets.value = Array.isArray(list) ? list : [];
+      } catch {
+        datasets.value = [];
+      } finally {
+        datasetsLoaded.value = true;
+      }
+    }
+
+    function findDatasetForRule(name, groupId) {
+      const list = datasets.value || [];
+      const own = list.find(d => d.name === name && (d.group_id || '') === (groupId || ''));
+      if (own) return own;
+      if (!groupId) return null;
+      // 运行时找不到同分组数据集时会回退到未分组的全局数据集。
+      return list.find(d => d.name === name && !d.group_id) || null;
+    }
+
+    function datasetMissing(r) {
+      if (!datasetsLoaded.value) return false;
+      const d = datasetInfo(r);
+      if (!d || !String(d.name || '').trim()) return false;
+      return !findDatasetForRule(String(d.name).trim(), r.group_id);
+    }
+
+    async function recreateDataset(r) {
+      const d = datasetInfo(r);
+      if (!d || !String(d.name || '').trim()) return;
+      const ok = await actions.askConfirm(
+        `数据集「${d.name}」当前不存在。按规则所属分组重建一个空数据集（主键 id，种子模板 []）？字段规则、约定等高级配置需之后再通过 AI 或数据集配置补全。`,
+        { title: '按规则重建数据集', okText: '重建' },
+      );
+      if (!ok) return;
+      datasetBusy[r.id] = true;
+      try {
+        await api.createDataset({ group_id: r.group_id || '', name: d.name, id_field: 'id', seed_template: [] });
+        actions.notify(`数据集「${d.name}」已重建`, 'success');
+        await Promise.all([loadDatasets(), actions.loadRules({ silent: true })]);
+      } catch (e) {
+        actions.notify('重建失败：' + e.message, 'error', 4800);
+      } finally {
+        datasetBusy[r.id] = false;
+      }
+    }
+
     function prefixOf(g) {
       return '/redirect/' + g.slug;
     }
 
     onMounted(() => {
       actions.loadRules({ silent: false });
+      loadDatasets();
       if (!state.groupsLoaded) actions.loadGroups({ silent: true });
     });
 
@@ -454,14 +548,15 @@ export default {
       packAllExpanded, openExport, closeExport, packGroupChecked, packGroupPartial, packGroupPicked,
       togglePackExpand, packExpandAll, togglePackGroup, togglePackRule, packSelectAll,
       confirmExport, triggerImport, onImportFile,
-      groupModalOpen, groupModalMode, groupForm, groupError, groupSaving,
+      groupModalOpen, groupModalMode, groupForm, groupError, groupSaving, cacheDBOptions,
       openCreateGroup, openEditGroup, closeGroupModal, onGroupNameInput, saveGroup, removeGroup, prefixOf,
       fmtBytes, truncate, ruleMethod, ruleUpstreamMethod, ruleUpstreamURL, ttlLabel, countVars, fmtRelative,
-      modeMeta, ruleEffectivePath,
+      modeMeta, ruleEffectivePath, datasetOpLabel, datasetInfo,
+      datasetMissing, recreateDataset, datasetBusy,
     };
   },
   template: `
-  <div class="view rules-view">
+  <div class="view rules-view scroll-view">
     <header class="view-head">
       <div>
         <span class="eyebrow">分组与路由</span>
@@ -536,6 +631,7 @@ export default {
       <span class="muted small filter-count">{{ filtered.length }} 条</span>
     </div>
 
+    <div class="scroll-region">
     <div class="notice notice-info">
       <icon name="braces" :size="17"/>
       <div>
@@ -593,6 +689,9 @@ export default {
               @click="markWS(r)">
               <icon name="zap" :size="12"/>{{ wsSummary(r) }}
             </button>
+            <span v-if="datasetMissing(r)" class="badge badge-red" title="规则绑定的数据集不存在，请求时会返回 DATASET_NOT_FOUND">
+              <icon name="alert" :size="12"/>数据集缺失
+            </span>
             <span v-if="r.valid === false" class="badge badge-red" :title="r.validation_summary || '规则校验未通过'">
               <icon name="xCircle" :size="12"/>{{ r.validation_errors || 0 }} 个错误
             </span>
@@ -611,10 +710,42 @@ export default {
               <icon name="database" :size="14"/>
               <span>仅读缓存 · 未命中返回默认响应</span>
             </span>
+            <span v-else-if="(r.mode || 'normal') === 'mock'" class="route-side intercept-side">
+              <icon name="zap" :size="14"/>
+              <span v-if="r.mock_response?.dataset">数据集 CRUD · {{ r.mock_response.dataset.name }} ({{ r.mock_response.dataset.op }})</span>
+              <span v-else>本地模板模拟 · {{ r.cache_enabled ? '落盘缓存' : '实时生成' }}</span>
+              <select v-if="r.mock_response?.scenarios?.length"
+                class="input"
+                style="height:24px;padding:0 6px;font-size:12px;width:auto;margin-left:6px"
+                :value="r.mock_response.active_scenario || ''"
+                title="切换当前生效的模拟场景"
+                @change="actions.setRuleMockScenario(r, $event.target.value)">
+                <option value="">默认响应 ({{ r.mock_response.status || 200 }})</option>
+                <option v-for="sc in r.mock_response.scenarios" :key="sc.id" :value="sc.id">
+                  {{ sc.name || sc.id }} ({{ sc.status || 200 }})
+                </option>
+              </select>
+            </span>
             <span v-else class="route-side upstream">
               <method-badge :method="ruleUpstreamMethod(r)"/>
               <code class="mono" :title="ruleUpstreamURL(r)">{{ truncate(ruleUpstreamURL(r), 64) }}</code>
             </span>
+          </div>
+
+          <div v-if="(r.mode || 'normal') === 'mock' && r.mock_response?.dataset || (r.mode || 'normal') === 'mock' && r.mock_response?.scenarios?.length" class="rule-meta-row" style="flex-wrap:wrap;gap:6px;margin-top:6px">
+            <template v-if="r.mock_response?.dataset">
+              <span class="badge badge-info"><icon name="database" :size="12"/>数据集 {{ r.mock_response.dataset.name }}</span>
+              <span class="badge badge-muted">操作 {{ datasetOpLabel(r.mock_response.dataset.op) }}</span>
+              <span class="badge badge-muted">信封 {{ r.mock_response.dataset.envelope || 'data' }}</span>
+              <span class="badge badge-muted">主键参数 {{ r.mock_response.dataset.id_param || 'id' }}</span>
+              <span v-if="r.mock_response.dataset.default_size" class="badge badge-muted">默认每页 {{ r.mock_response.dataset.default_size }}</span>
+              <span v-if="r.mock_response.dataset.filter_fields?.length" class="badge badge-muted">可过滤 {{ r.mock_response.dataset.filter_fields.join(', ') }}</span>
+              <button v-if="datasetMissing(r)" type="button" class="btn btn-sm" :disabled="datasetBusy[r.id]" @click="recreateDataset(r)">
+                <icon name="plus" :size="13"/>{{ datasetBusy[r.id] ? '重建中…' : '按规则重建数据集' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" @click="actions.navigate('/datasets')"><icon name="eye" :size="13"/>查看数据集配置与数据</button>
+            </template>
+            <span v-if="r.mock_response?.scenarios?.length" class="badge badge-muted">命名场景 {{ r.mock_response.scenarios.length }} 个（{{ r.mock_response.scenarios.map(s => s.id + '→' + (s.status || 200)).join('，') }}）</span>
           </div>
 
           <div class="rule-meta-row">
@@ -636,6 +767,7 @@ export default {
           <span v-else class="builtin-lock" title="内置测试样例不允许删除"><icon name="shield" :size="15"/></span>
         </div>
       </article>
+    </div>
     </div>
 
     <teleport to="body">
@@ -662,6 +794,15 @@ export default {
             <label class="field">
               <span>描述 <em>可选</em></span>
               <textarea v-model="groupForm.description" class="input" rows="3" placeholder="这个分组下的规则用于…"></textarea>
+            </label>
+            <label class="field">
+              <span>缓存库 <em>整组统一使用一个 SQLite；留空用默认库</em></span>
+              <select v-model="groupForm.cache_db_id" class="input" :disabled="!!state.migration">
+                <option value="">默认缓存库</option>
+                <option v-for="d in cacheDBOptions" :key="d.id" :value="d.id">{{ d.name }}{{ d.is_default ? '（默认）' : '' }} — {{ d.path }}</option>
+              </select>
+              <small class="field-hint">编辑时改绑会先预览并确认，再整组迁移缓存；新建分组可直接选库。库可在「设置」页新建（任意磁盘路径）。</small>
+              <small v-if="state.migration" class="field-hint">有未完成的迁移，改绑已暂时禁用：请先到「设置」页恢复完成。</small>
             </label>
             <div class="group-path-preview">
               <span class="muted tiny">示例入口</span>

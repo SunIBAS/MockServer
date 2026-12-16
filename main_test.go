@@ -2,10 +2,15 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"mock_server/internal/store"
 )
 
 // TestMuxAdminRedirect /admin 必须跳到 /admin/，否则相对路径的静态资源会解析错。
@@ -59,6 +64,50 @@ func TestRecoverWrapReturns500(t *testing.T) {
 	}
 	if _, ok := body["error"]; !ok {
 		t.Errorf("响应缺少 error 字段: %v", body)
+	}
+}
+
+// TestApplySavedRuntimeConfigPriority 优先级：显式参数 > 设置页保存值 > 默认值。
+func TestApplySavedRuntimeConfigPriority(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "s.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	if err := st.SetRuntimeConfig(store.RuntimeConfig{
+		Addr: "0.0.0.0:9000", MaxBodyMB: 64, UpstreamTimeoutSec: 45,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	old := flag.CommandLine
+	defer func() { flag.CommandLine = old }()
+	fs := flag.NewFlagSet("test", flag.ContinueOnError)
+	addr := fs.String("addr", "127.0.0.1:8080", "")
+	mb := fs.Int64("max-body", 32, "")
+	to := fs.Duration("upstream-timeout", 30*time.Second, "")
+	tk := fs.String("admin-token", "", "")
+	flag.CommandLine = fs
+
+	// 未显式传参：使用已保存的地址、上限与超时。
+	gotAddr, gotMB, gotTO, _ := applySavedRuntimeConfig(st, *addr, *mb, *to, *tk)
+	if gotAddr != "0.0.0.0:9000" || gotMB != 64 || gotTO != 45*time.Second {
+		t.Fatalf("saved config not applied: %q %d %v", gotAddr, gotMB, gotTO)
+	}
+
+	// 显式传参覆盖保存值。
+	if err := fs.Set("addr", "127.0.0.1:9999"); err != nil {
+		t.Fatal(err)
+	}
+	if err := fs.Set("max-body", "8"); err != nil {
+		t.Fatal(err)
+	}
+	if err := fs.Set("upstream-timeout", "5s"); err != nil {
+		t.Fatal(err)
+	}
+	gotAddr, gotMB, gotTO, _ = applySavedRuntimeConfig(st, *addr, *mb, *to, *tk)
+	if gotAddr != "127.0.0.1:9999" || gotMB != 8 || gotTO != 5*time.Second {
+		t.Fatalf("explicit flags should win: %q %d %v", gotAddr, gotMB, gotTO)
 	}
 }
 

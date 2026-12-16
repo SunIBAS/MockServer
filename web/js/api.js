@@ -83,6 +83,26 @@ export const api = {
   createGroup: (group) => request('/groups', { method: 'POST', body: group }),
   updateGroup: (id, group) => request('/groups/' + encodeURIComponent(id), { method: 'PUT', body: group }),
   deleteGroup: (id) => request('/groups/' + encodeURIComponent(id), { method: 'DELETE' }),
+  groupCachePreview: (id, targetDbId = '') => request(
+    '/groups/' + encodeURIComponent(id) + '/cache-preview' + (targetDbId ? '?target_db_id=' + encodeURIComponent(targetDbId) : ''),
+  ),
+  migrateGroupDB: (id, targetDbId) => request('/groups/' + encodeURIComponent(id) + '/migrate-db', {
+    method: 'POST', body: { target_db_id: targetDbId || '' },
+  }),
+
+  config: () => request('/config'),
+  updateConfig: (payload) => request('/config', { method: 'PUT', body: payload }),
+  clearAdminToken: () => request('/config/clear-token', { method: 'POST' }),
+  sqliteDBs: () => request('/sqlite-dbs'),
+  createSQLiteDB: (payload) => request('/sqlite-dbs', { method: 'POST', body: payload }),
+  deleteSQLiteDB: (id) => request('/sqlite-dbs/' + encodeURIComponent(id), { method: 'DELETE' }),
+  setDefaultSQLiteDB: (id, confirm = false) => request('/sqlite-dbs/' + encodeURIComponent(id) + '/set-default', {
+    method: 'POST', body: { confirm: !!confirm },
+  }),
+  defaultPreview: (id) => request('/sqlite-dbs/' + encodeURIComponent(id) + '/default-preview'),
+  migrationState: () => request('/migrations'),
+  resumeMigration: () => request('/migrations/resume', { method: 'POST', body: {} }),
+  checkpointWAL: () => request('/maintenance/checkpoint', { method: 'POST', body: {} }),
 
   rules: () => request('/rules'),
   createRule: (rule) => request('/rules', { method: 'POST', body: rule }),
@@ -92,13 +112,23 @@ export const api = {
     method: 'POST', body: { name, upstream_url: upstreamURL },
   }),
   validateRule: (rule) => request('/rules/validate', { method: 'POST', body: rule }),
+  aiSchema: () => request('/ai/schema'),
+  aiPreview: (payload) => request('/ai/preview', { method: 'POST', body: payload }),
+  aiApply: (payload) => request('/ai/apply', { method: 'POST', body: payload }),
+  datasets: () => request('/datasets'),
+  datasetDetail: (id, limit = 50) => request('/datasets/' + encodeURIComponent(id) + '?limit=' + encodeURIComponent(limit)),
+  createDataset: (payload) => request('/datasets', { method: 'POST', body: payload }),
+  deleteDataset: (id, force = false) => request('/datasets/' + encodeURIComponent(id) + (force ? '?force=1' : ''), { method: 'DELETE' }),
+  resetDataset: (id, payload = {}) => request('/datasets/' + encodeURIComponent(id) + '/reset', { method: 'POST', body: payload }),
 
-  entries: ({ limit = 50, offset = 0, ruleId = '', q = '' } = {}) => {
+  entries: ({ limit = 50, offset = 0, ruleId = '', method = '', q = '' } = {}) => {
     const p = new URLSearchParams({ limit: String(limit), offset: String(offset) });
     if (ruleId) p.set('rule_id', ruleId);
+    if (method) p.set('method', method);
     if (q) p.set('q', q);
     return request('/entries?' + p.toString());
   },
+  batchDeleteEntries: (payload) => request('/entries/batch-delete', { method: 'POST', body: payload }),
   entry: (hash) => request('/entries/' + encodeURIComponent(hash)),
   updateEntry: (hash, payload) => request('/entries/' + encodeURIComponent(hash), { method: 'PUT', body: payload }),
   updateEntrySSE: (hash, blocks, delays) => request('/entries/' + encodeURIComponent(hash) + '/sse', {

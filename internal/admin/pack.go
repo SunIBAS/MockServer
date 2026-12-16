@@ -2,6 +2,7 @@ package admin
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -317,6 +318,13 @@ func (s *Server) importPack(w http.ResponseWriter, r *http.Request) {
 			ru.ID = old.ID
 			ru.Builtin = old.Builtin
 			if err := s.st.UpdateRule(ru); err != nil {
+				if errMigrateBusy(w, err) {
+					return
+				}
+				if errors.Is(err, store.ErrMigratePending) {
+					httpError(w, http.StatusConflict, "该分组有未完成的迁移，请先恢复完成再导入规则")
+					return
+				}
 				httpError(w, 500, err.Error())
 				return
 			}
@@ -363,6 +371,9 @@ func (s *Server) importPack(w http.ResponseWriter, r *http.Request) {
 			})
 		}
 		if err := s.st.ImportEntry(ie, variants); err != nil {
+			if errMigrateBusy(w, err) {
+				return
+			}
 			httpError(w, 500, fmt.Sprintf("导入缓存 %s 失败: %v", pe.KeyHash, err))
 			return
 		}

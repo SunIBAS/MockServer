@@ -9,8 +9,10 @@ const SECTIONS = [
   { id: 'variables', label: '变量与缓存 Key' },
   { id: 'cache', label: '缓存、SSE 与版本' },
   { id: 'pack', label: '导入导出' },
+  { id: 'storage', label: '配置与多库存储' },
   { id: 'ws', label: 'WebSocket 回放' },
   { id: 'cors', label: '跨域（CORS）' },
+  { id: 'ai', label: 'AI 接入' },
   { id: 'faq', label: '常见问题' },
 ];
 
@@ -298,6 +300,26 @@ export default {
     function copyCurl(text) {
       actions.copyToClipboard(text, 'cURL');
     }
+    // ai.md 与页面同在 /admin/ 下，反向代理子路径访问时也能正确拼出地址。
+    function aiDocURL() {
+      return new URL('ai.md', location.href).href;
+    }
+    function openAiDoc() {
+      window.open(aiDocURL(), '_blank', 'noopener');
+    }
+    function openPrompts() {
+      actions.navigate('/prompts');
+    }
+    function copyAiPrompt() {
+      const text = '请阅读 ' + aiDocURL() + '，按文档操作这个 Mock Server。\n'
+        + '目标：<一句话描述你要的接口>。\n'
+        + '要求：先 GET /admin/api/groups 找分组，用 POST /admin/api/rules/validate 校验通过后再创建；'
+        + '创建后用示例地址实际请求一次，把状态码、X-Cache 和响应体发给我；'
+        + '只使用文档支持的无状态/数据集轻量能力，不实现真实登录会话、跨表事务、JOIN/SQL 聚合或复杂状态机；'
+        + '不要删除内置规则，不要清空全部缓存或日志；最后给出规则入口和一条 curl 命令。';
+      actions.copyToClipboard(text, 'AI 提示词');
+    }
+    const docURL = aiDocURL();
 
     onMounted(() => {
       if (!state.rulesLoaded) actions.loadRules({ silent: true });
@@ -320,8 +342,8 @@ export default {
     });
 
     return {
-      state, actions, SECTIONS, SAMPLES, active,
-      jump, goRules, goConsole, trySample, copyCurl,
+      state, actions, SECTIONS, SAMPLES, active, docURL,
+      jump, goRules, goConsole, trySample, copyCurl, openAiDoc, openPrompts, copyAiPrompt,
     };
   },
   template: `
@@ -369,7 +391,7 @@ export default {
           </ol>
           <div class="help-callout soft">
             <icon name="shield" :size="16"/>
-            <span>让局域网访问时（<code class="mono">start-lan.bat</code> 或 <code class="mono">-addr 0.0.0.0:8080</code>）请先设置管理令牌 <code class="mono">MOCK_ADMIN_TOKEN</code>，否则同网络内任何人都能修改规则与查看缓存。设置后首次打开本页会要求输入令牌，输入后浏览器会记住。管理接口的写操作只接受同源请求，其他网站无法借浏览器改规则或清缓存；命令行与脚本不受影响。</span>
+            <span>让局域网访问时（<code class="mono">scripts\start-lan.bat</code> 或 <code class="mono">-addr 0.0.0.0:8080</code>）请先设置管理令牌 <code class="mono">MOCK_ADMIN_TOKEN</code>，否则同网络内任何人都能修改规则与查看缓存。设置后首次打开本页会要求输入令牌，输入后浏览器会记住。管理接口的写操作只接受同源请求，其他网站无法借浏览器改规则或清缓存；命令行与脚本不受影响。</span>
           </div>
           <div class="help-callout">
             <icon name="zap" :size="16"/>
@@ -499,7 +521,9 @@ export default {
           <div class="help-rich">
             <ul class="help-points">
               <li><strong>默认策略</strong>：新建规则默认开启缓存且 TTL 为 0（永不过期）；可在规则编辑器中关闭或改成具体秒数。</li>
-              <li><strong>查看与筛选</strong>：缓存页支持按规则、关键词筛选；规则下拉按分组归类，便于快速定位。</li>
+              <li><strong>查看与筛选</strong>：缓存页支持按规则、HTTP 方法与关键词筛选；规则下拉按分组归类，便于快速定位。筛选结果卡片会显示匹配条目的响应体占用（源本 + 全部副本）。</li>
+              <li><strong>大小标记</strong>：列表、版本与详情统一按 B / KB / MB / GB 显示；列表中的大小含全部副本，悬停可看当前版本与合计。</li>
+              <li><strong>批量清理</strong>：点「批量清理」，以当前规则 / 方法 / 搜索词为基础，再按 Key 的包含、前缀、后缀或精确匹配预览命中条数与释放空间，确认后连同副本一起删除。</li>
               <li><strong>文本编辑</strong>：可直接修改状态码、Content-Type 与 Body；二进制或已截断的响应需要用「替换文件」上传完整内容。</li>
               <li><strong>SSE 事件编辑</strong>：按空行切分事件，可增删事件、调整等待毫秒数，并拖拽调整顺序；箭头按钮与拖拽等效。</li>
               <li><strong>版本（副本）</strong>：可从任意版本创建副本，分别编辑；列表顺序决定生效版本，支持「设为生效」与拖拽排序。</li>
@@ -508,7 +532,7 @@ export default {
             </ul>
             <div class="help-callout soft">
               <icon name="database" :size="16"/>
-              <span>删除缓存条目或清空缓存后，下一次相同请求会重新回源。透传模式每次都会用新的上游响应覆盖当前生效版本。SSE 首次请求边转发边录制，流结束后才写入缓存，因此同一个 Key 的第一次一定是 MISS。</span>
+              <span>删除缓存条目、批量清理或清空缓存后，下一次相同请求会重新回源。透传模式每次都会用新的上游响应覆盖当前生效版本。SSE 首次请求边转发边录制，流结束后才写入缓存，因此同一个 Key 的第一次一定是 MISS。</span>
             </div>
           </div>
         </section>
@@ -532,6 +556,31 @@ export default {
               <icon name="database" :size="16"/>
               <span>导入会保留缓存的创建时间、过期时间与命中次数；已过期的缓存会被跳过，结果里会给出跳过的条目数。</span>
             </div>
+          </div>
+        </section>
+
+        <section id="help-storage" class="card help-section">
+          <header class="help-section-head">
+            <div>
+              <span class="eyebrow">设置</span>
+              <h3>基础配置与多 SQLite 存储</h3>
+            </div>
+          </header>
+          <div class="help-rich">
+            <p>系统库存分组、规则、日志与设置；缓存条目与副本单独存放在缓存库中。每个分组绑定一个缓存库，整组缓存一起存放；多个分组可共用同一个库。</p>
+            <ul class="help-points">
+              <li><strong>改端口 / 上限</strong>：在「设置」页改监听地址、单次请求体上限与上游超时。监听地址保存后下次启动生效；上限与超时立即生效。优先级：命令行显式参数 &gt; 设置页保存值 &gt; 默认值。<code class="mono">scripts\start.bat</code> 与 <code class="mono">restart.bat</code> 不再传 <code class="mono">-addr</code>，设置页保存的地址会生效；<code class="mono">start-lan.bat</code> 固定使用 <code class="mono">0.0.0.0:8080</code> 作为局域网模式。</li>
+              <li><strong>新建缓存库</strong>：「设置」页填写任意磁盘路径（如 <code class="mono">D:\data\extra.db</code>）即可创建，目录会自动创建并建表；路径不能指向 -wal/-shm/-journal 伴生文件，也不能与已登记库或系统库是同一物理文件（会按文件名身份判重）。</li>
+              <li><strong>默认缓存库</strong>：只影响<strong>以后新建</strong>的分组，切换不会改变已有分组的绑定。升级前留下的空绑定分组会在启动时固定到当时的默认库；若仍有空绑定，切换前会先返回影响预览（分组数、条目数、占用）并要求确认。</li>
+              <li><strong>分组绑库</strong>：在分组编辑弹窗或设置页选择目标库，保存前会先预览条目数/占用并二次确认，确认后按<strong>复制 → 校验 → 切绑 → 清理</strong>整组搬移（条目加全部副本）。校验不通过不会改绑、不会删除源数据。</li>
+              <li><strong>中断与恢复</strong>：迁移意图与阶段会持久化；中断或重启后「设置」页会显示横幅，点「恢复迁移」按原目标继续（各步幂等）。未完成迁移期间不允许把该分组改投另一个库，也不允许改绑/换组/删除相关分组与规则。</li>
+              <li><strong>迁移期写入</strong>：迁移/搬移进行时，缓存写入会被明确拒绝（代理请求仍正常回源，只是暂不写缓存），管理端相关操作返回 409；避免复制完成后再往源库写入。</li>
+              <li><strong>路由一致性</strong>：条目按<strong>实际所在库</strong>读取；若与分组绑定不一致会记录诊断（key_hash、rule_id、预期库、实际库），不会静默回退。删除规则、按规则清空、单条删除与命中计数都会扫描全部缓存库。</li>
+              <li><strong>连接数</strong>：每个库固定 1 个连接，总连接数等于库文件数，不会随请求量增长；同一库内的写入会串行排队。</li>
+              <li><strong>WAL 与备份</strong>：各库使用 WAL（busy_timeout 5000ms），系统库 synchronous=FULL、缓存库 NORMAL。停机后只复制 <code class="mono">.db</code>；运行中复制必须同时带上 <code class="mono">-wal</code> 与 <code class="mono">-shm</code>；也可先点「合并 WAL（备份前）」或调用 <code class="mono">POST /admin/api/maintenance/checkpoint</code> 再复制。</li>
+              <li><strong>删库登记</strong>：默认库、系统库不可删除；仍有分组绑定或正被未完成迁移引用时拒绝。删登记不删除磁盘上的物理文件。</li>
+              <li><strong>相关接口</strong>：<code class="mono">GET /admin/api/migrations</code> 查未完成迁移，<code class="mono">POST /admin/api/migrations/resume</code> 恢复，<code class="mono">GET /admin/api/sqlite-dbs/{id}/default-preview</code> 预览默认库影响。</li>
+            </ul>
           </div>
         </section>
 
@@ -571,6 +620,38 @@ export default {
               <li>浏览器的 Private Network Access 预检也会被放行（<code class="mono">Access-Control-Allow-Private-Network: true</code>）。</li>
               <li>如果浏览器仍报跨域，先确认请求的是代理地址 <code class="mono">/redirect/...</code> 而不是上游地址，并检查 HTTPS 页面请求 HTTP 地址导致的混合内容拦截。</li>
             </ul>
+          </div>
+        </section>
+
+        <section id="help-ai" class="card help-section">
+          <header class="help-section-head">
+            <div>
+              <span class="eyebrow">自动化</span>
+              <h3>AI 接入</h3>
+              <p>让 AI 代理或脚本直接读接口文档、创建规则并实际测试，不需要手工点界面。</p>
+            </div>
+            <div class="view-actions">
+              <button class="btn btn-sm" @click="openPrompts"><icon name="wand" :size="14"/>AI 提示词</button>
+              <button class="btn btn-sm" @click="openAiDoc"><icon name="external" :size="14"/>打开 ai.md</button>
+            </div>
+          </header>
+          <div class="help-rich">
+            <ul class="help-points">
+              <li><strong>AI 提示词页</strong>：顶部导航「AI 提示词」提供「自动识别项目并补全接口」（只需填分组名称，AI 扫描当前项目、对比已有规则并补建测试缺失接口）、CRUD、仪表盘、登录/鉴权、分页筛选、状态派生动作、批量已读等场景模板；分组名称必填，分组已存在时只提示不阻塞，生成后可直接复制或手动选择文本。</li>
+              <li><strong>文档与 Schema</strong>：<code class="mono">{{ docURL }}</code> 与 <code class="mono">GET /admin/api/ai/schema</code>（返回模板语法、数据集合规、条件场景、<code class="mono">capability_boundaries</code> 与全部内置占位符）。</li>
+              <li><strong>无后端纯模拟（推荐）</strong>：调一次 <code class="mono">POST /admin/api/ai/apply</code> 即可幂等建好分组、<strong>有状态 CRUD 数据集</strong>（分页/过滤/搜索/排序、必填与字段校验 <code class="mono">field_rules</code>、组合唯一、PATCH 白名单、分页/错误码/主键/默认值等约定 <code class="mono">conventions</code>、派生字段 <code class="mono">derived_fields</code>、<code class="mono">preset</code> 固定动作与 <code class="mono">patch_all</code> 批量更新、一键重置）和多条 <code class="mono">mode=mock</code> 模拟接口；也可用 <code class="mono">POST /admin/api/ai/preview</code> 实时预览生成结果。</li>
+              <li><strong>条件场景与日期</strong>：<code class="mono">conditional_scenarios</code> 按 Query/Header 缺失、存在或非法自动切换命名场景；模板支持 <code class="mono">@date_ago</code> / <code class="mono">@date_range</code>，数据集可用 <code class="mono">daily_seed</code> 按天生成种子。</li>
+              <li><strong>能力边界</strong>：只做轻量无状态模拟与被动数据持久化，不实现真实登录会话/权限、跨表事务与业务勾稽、JOIN/SQL 聚合分析引擎、复杂业务状态机；替代做法见 ai.md 第 3.10 节。</li>
+              <li><strong>MCP 协议接入</strong>：支持 Streamable HTTP（<code class="mono">POST /admin/mcp</code>）与 stdio（<code class="mono">mock_server -mcp</code>），可直接挂入 Claude Code / Cursor / Codex 等 AI 编码工具。</li>
+              <li><strong>缓存代理规则</strong>：查分组 → 写规则 JSON → 预校验（返回示例请求）→ 创建 → 发示例请求看 <code class="mono">X-Cache</code> → 查缓存与日志。</li>
+              <li><strong>权限</strong>：默认无鉴权；设置 <code class="mono">MOCK_ADMIN_TOKEN</code> 后需带 Bearer 令牌。管理接口的写操作只接受同源请求，命令行与脚本不受影响。</li>
+              <li><strong>数据集与规则关联</strong>：规则按「分组 + 名称」引用数据集，一个数据集可被多条规则共享；删除规则不会删除数据集，删除被规则引用的数据集会提示受影响规则并需确认，规则引用的数据集缺失时可在规则列表点「按规则重建数据集」重建空数据集（字段规则、约定等高级配置需再通过 AI 或配置补全）。顶部导航「关联」页集中查看每个数据集被哪些规则引用、哪些规则引用了不存在的数据集。</li>
+              <li><strong>安全</strong>：内置样例不可删除；建议让 AI 只操作自己新建的规则，删除与清空操作先确认。</li>
+            </ul>
+            <div class="help-code-row">
+              <code class="help-code mono">请阅读 {{ docURL }}，按文档操作这个 Mock Server。目标：…（先校验再创建，创建后用示例地址请求一次，返回状态码与 X-Cache；不要删除内置规则，不要清空缓存或日志）</code>
+              <button class="btn btn-ghost btn-icon btn-sm" title="复制提示词" @click="copyAiPrompt"><icon name="copy" :size="14"/></button>
+            </div>
           </div>
         </section>
 

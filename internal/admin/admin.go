@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"mock_server/internal/rule"
@@ -29,10 +30,25 @@ type Server struct {
 	valMu    sync.Mutex
 	valGen   int64
 	valCache map[string]*rule.ValidationReport
+
+	// 以下回调由 main 装配：当前监听地址展示、令牌热更新、代理上限热更新。
+	currentAddr   func() string
+	applyToken    func(string)
+	onProxyConfig func(maxBody int64, timeout time.Duration)
+}
+
+// WithSettings 注入运行配置回调（监听地址展示、令牌与代理参数热更新）。
+func WithSettings(s *Server, addr func() string, applyToken func(string), onProxy func(int64, time.Duration)) {
+	s.currentAddr, s.applyToken, s.onProxyConfig = addr, applyToken, onProxy
 }
 
 // New 创建管理端处理器；static 为前端静态资源（web 目录），可为 nil。
 func New(st *store.Store, static fs.FS) http.Handler {
+	return NewServer(st, static)
+}
+
+// NewServer 创建管理端 Server（需要注入回调时用它拿到 *Server 再调 WithSettings）。
+func NewServer(st *store.Store, static fs.FS) *Server {
 	s := &Server{st: st, static: static}
 	m := http.NewServeMux()
 	m.HandleFunc("GET /admin/api/groups", s.listGroups)
@@ -46,6 +62,7 @@ func New(st *store.Store, static fs.FS) http.Handler {
 	m.HandleFunc("POST /admin/api/rules/{id}/duplicate", s.duplicateRule)
 	m.HandleFunc("POST /admin/api/rules/validate", s.validateRule)
 	m.HandleFunc("GET /admin/api/entries", s.listEntries)
+	m.HandleFunc("POST /admin/api/entries/batch-delete", s.batchDeleteEntries)
 	m.HandleFunc("GET /admin/api/entries/{hash}/body", s.entryBody)
 	m.HandleFunc("POST /admin/api/entries/{hash}/copy", s.copyEntry)
 	m.HandleFunc("GET /admin/api/entries/{hash}/variants", s.listVariants)
@@ -64,6 +81,27 @@ func New(st *store.Store, static fs.FS) http.Handler {
 	m.HandleFunc("GET /admin/api/logs", s.listLogs)
 	m.HandleFunc("DELETE /admin/api/logs", s.clearLogs)
 	m.HandleFunc("GET /admin/api/stats", s.stats)
+	m.HandleFunc("GET /admin/api/config", s.getConfig)
+	m.HandleFunc("PUT /admin/api/config", s.updateConfig)
+	m.HandleFunc("POST /admin/api/config/clear-token", s.clearAdminToken)
+	m.HandleFunc("GET /admin/api/sqlite-dbs", s.listSQLiteDBs)
+	m.HandleFunc("POST /admin/api/sqlite-dbs", s.createSQLiteDB)
+	m.HandleFunc("DELETE /admin/api/sqlite-dbs/{id}", s.deleteSQLiteDB)
+	m.HandleFunc("POST /admin/api/sqlite-dbs/{id}/set-default", s.setDefaultSQLiteDB)
+	m.HandleFunc("GET /admin/api/sqlite-dbs/{id}/default-preview", s.defaultPreview)
+	m.HandleFunc("GET /admin/api/migrations", s.migrationState)
+	m.HandleFunc("POST /admin/api/migrations/resume", s.resumeMigration)
+	m.HandleFunc("POST /admin/api/maintenance/checkpoint", s.checkpointWAL)
+	m.HandleFunc("GET /admin/api/groups/{id}/cache-preview", s.groupCachePreview)
+	m.HandleFunc("POST /admin/api/groups/{id}/migrate-db", s.migrateGroupDB)
+	m.HandleFunc("GET /admin/api/ai/schema", s.aiSchema)
+	m.HandleFunc("POST /admin/api/ai/preview", s.aiPreview)
+	m.HandleFunc("POST /admin/api/ai/apply", s.aiApply)
+	m.HandleFunc("GET /admin/api/datasets", s.listDatasets)
+	m.HandleFunc("POST /admin/api/datasets", s.createDataset)
+	m.HandleFunc("GET /admin/api/datasets/{id}", s.getDataset)
+	m.HandleFunc("DELETE /admin/api/datasets/{id}", s.deleteDataset)
+	m.HandleFunc("POST /admin/api/datasets/{id}/reset", s.resetDataset)
 	if static != nil {
 		m.Handle("GET /admin/", serveStatic(static))
 	}
@@ -93,6 +131,15 @@ func serveStatic(fsys fs.FS) http.Handler {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFileFS(w, r, fsys, name)
 	})
+}
+
+// MountMCP 挂载 MCP Streamable HTTP 处理器到 /admin/mcp。
+func (s *Server) MountMCP(h http.Handler) {
+	if h == nil {
+		return
+	}
+	s.mux.Handle("GET /admin/mcp", h)
+	s.mux.Handle("POST /admin/mcp", h)
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -184,6 +231,12 @@ func groupErr(w http.ResponseWriter, err error) {
 		httpError(w, 404, "分组不存在")
 	case errors.Is(err, store.ErrGroupNotEmpty):
 		httpError(w, 409, "分组下还有规则，请先移动或删除规则")
+	case errors.Is(err, store.ErrMigrateBusy):
+		httpError(w, 409, "迁移进行中，分组改绑已暂缓，请稍后再试")
+	case errors.Is(err, store.ErrMigratePending):
+		httpError(w, 409, "该分组有未完成的迁移，请先恢复完成再改绑")
+	case errors.Is(err, store.ErrDBSameFile):
+		httpError(w, 400, "源库与目标库是同一个物理文件（可能是路径别名），已拒绝改绑以保护数据")
 	default:
 		httpError(w, 500, err.Error())
 	}
@@ -208,8 +261,10 @@ func (s *Server) updateGroup(w http.ResponseWriter, r *http.Request) {
 		groupErr(w, err)
 		return
 	}
-	var g store.Group
-	if !decode(w, r, &g) {
+	// 以现有分组为底再覆盖请求里出现的字段，避免只传部分字段时把名称/绑定清空。
+	g := *old
+	if err := json.NewDecoder(r.Body).Decode(&g); err != nil {
+		httpError(w, http.StatusBadRequest, "请求体不是有效的 JSON: "+err.Error())
 		return
 	}
 	g.ID = id
@@ -323,7 +378,7 @@ func (s *Server) createRule(w http.ResponseWriter, r *http.Request) {
 			ru.Enabled = true
 		}
 		if _, ok := probe["cache_enabled"]; !ok {
-			ru.CacheEnabled = true
+			ru.CacheEnabled = store.NormalizeMode(ru.Mode) != store.ModeMock
 		}
 	}
 	if err := s.resolveGroup(&ru); err != nil {
@@ -389,7 +444,16 @@ func (s *Server) updateRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.st.UpdateRule(&ru); err != nil {
-		httpError(w, 500, err.Error())
+		switch {
+		case errors.Is(err, store.ErrMigrateBusy):
+			httpError(w, http.StatusConflict, "缓存迁移进行中，规则换组已暂缓，请稍后再试")
+		case errors.Is(err, store.ErrMigratePending):
+			httpError(w, http.StatusConflict, "该分组有未完成的迁移，请先在设置页恢复完成再移动规则")
+		case errors.Is(err, store.ErrDBSameFile):
+			httpError(w, http.StatusBadRequest, "源库与目标库是同一个物理文件，已拒绝操作")
+		default:
+			httpError(w, 500, err.Error())
+		}
 		return
 	}
 	writeJSON(w, 200, ru)
@@ -413,6 +477,14 @@ func (s *Server) deleteRule(w http.ResponseWriter, r *http.Request) {
 	if err := s.st.DeleteRule(id); err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			httpError(w, 404, "规则不存在")
+			return
+		}
+		if errors.Is(err, store.ErrMigrateBusy) {
+			httpError(w, 409, "迁移进行中，请稍后再删除规则")
+			return
+		}
+		if errors.Is(err, store.ErrMigratePending) {
+			httpError(w, 409, "该分组有未完成的迁移，请先恢复完成再删除规则")
 			return
 		}
 		httpError(w, 500, err.Error())
@@ -522,7 +594,11 @@ func (s *Server) listEntries(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	offset, _ := strconv.Atoi(q.Get("offset"))
-	items, total, err := s.st.ListEntries(q.Get("rule_id"), q.Get("q"), limit, offset)
+	items, total, bytes, err := s.st.ListEntriesFiltered(store.EntryFilter{
+		RuleID: q.Get("rule_id"),
+		Query:  q.Get("q"),
+		Method: q.Get("method"),
+	}, limit, offset)
 	if err != nil {
 		httpError(w, 500, err.Error())
 		return
@@ -530,7 +606,52 @@ func (s *Server) listEntries(w http.ResponseWriter, r *http.Request) {
 	if items == nil {
 		items = []store.CacheEntry{}
 	}
-	writeJSON(w, 200, map[string]any{"total": total, "items": items})
+	writeJSON(w, 200, map[string]any{"total": total, "bytes": bytes, "items": items})
+}
+
+// batchDeleteEntries 按规则 / 方法 / 关键词 / Key 批量删除缓存；dry_run 只统计不删除。
+func (s *Server) batchDeleteEntries(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		RuleID string `json:"rule_id"`
+		Query  string `json:"q"`
+		Method string `json:"method"`
+		Key    string `json:"key"`
+		Match  string `json:"match"`
+		DryRun bool   `json:"dry_run"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	if strings.TrimSpace(in.RuleID) == "" && strings.TrimSpace(in.Method) == "" &&
+		strings.TrimSpace(in.Query) == "" && strings.TrimSpace(in.Key) == "" {
+		httpError(w, 400, "至少提供一项过滤条件（规则、方法、关键词或 Key）；清空全部请使用 flush")
+		return
+	}
+	filter := store.EntryFilter{
+		RuleID: in.RuleID,
+		Query:  in.Query,
+		Method: in.Method,
+		Key:    in.Key,
+		Match:  in.Match,
+	}
+	if in.DryRun {
+		count, bytes, err := s.st.CountEntries(filter)
+		if err != nil {
+			httpError(w, 500, err.Error())
+			return
+		}
+		writeJSON(w, 200, map[string]any{"count": count, "bytes": bytes})
+		return
+	}
+	count, bytes, err := s.st.DeleteEntries(filter)
+	if err != nil {
+		if errMigrateBusy(w, err) {
+			return
+		}
+		httpError(w, 500, err.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]any{"count": count, "bytes": bytes, "deleted": count})
 }
 
 const bodyDisplayLimit = 256 << 10
@@ -740,6 +861,9 @@ func (s *Server) copyEntry(w http.ResponseWriter, r *http.Request) {
 		Body: src.Body, ReqBody: reqBody, ReqBodyTotal: len(reqBody), SSEDelays: src.SSEDelays,
 		TTLSeconds: ru.CacheTTL, Vars: vars,
 	}); err != nil {
+		if errMigrateBusy(w, err) {
+			return
+		}
 		httpError(w, 500, err.Error())
 		return
 	}
@@ -1007,6 +1131,9 @@ func entryStoreErr(w http.ResponseWriter, err error) {
 		httpError(w, 404, "缓存不存在")
 		return
 	}
+	if errMigrateBusy(w, err) {
+		return
+	}
 	httpError(w, 500, err.Error())
 }
 
@@ -1015,7 +1142,19 @@ func variantStoreErr(w http.ResponseWriter, err error) {
 		httpError(w, 404, "副本不存在")
 		return
 	}
+	if errMigrateBusy(w, err) {
+		return
+	}
 	httpError(w, 500, err.Error())
+}
+
+// errMigrateBusy 迁移/搬移进行中：统一返回 409（缓存写入在此期间被有意拒绝）。
+func errMigrateBusy(w http.ResponseWriter, err error) bool {
+	if errors.Is(err, store.ErrMigrateBusy) {
+		httpError(w, http.StatusConflict, "缓存迁移/搬移进行中，请稍后再试")
+		return true
+	}
+	return false
 }
 
 func variantSummary(id, name string, status int, ct string, size, sseEvents int, priority int64, active bool, created, updated string) map[string]any {
@@ -1215,6 +1354,9 @@ func (s *Server) deleteEntry(w http.ResponseWriter, r *http.Request) {
 			httpError(w, 404, "缓存不存在")
 			return
 		}
+		if errMigrateBusy(w, err) {
+			return
+		}
 		httpError(w, 500, err.Error())
 		return
 	}
@@ -1228,6 +1370,9 @@ func (s *Server) flush(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&body) // 允许空 body
 	n, err := s.st.Flush(body.RuleID)
 	if err != nil {
+		if errMigrateBusy(w, err) {
+			return
+		}
 		httpError(w, 500, err.Error())
 		return
 	}

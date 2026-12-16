@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"mock_server/internal/builtin"
+	"mock_server/internal/dataset"
+	"mock_server/internal/mockgen"
 	"mock_server/internal/rule"
 	"mock_server/internal/store"
 	"mock_server/internal/wsproto"
@@ -41,11 +43,10 @@ type Options struct {
 
 // Handler 缓存代理处理器（挂在 "/" 下，/admin 之外的所有请求走这里）。
 type Handler struct {
-	st      *store.Store
-	Client  *http.Client
-	maxBody int64
-
-	clientTimeout time.Duration // 上游连接/握手超时（含 WebSocket 拨号）
+	st            *store.Store
+	Client        *http.Client
+	maxBody       atomic.Int64
+	clientTimeout atomic.Int64 // 上游连接/握手超时（含 WebSocket 拨号），单位纳秒
 	flights       flightGroup
 
 	snapMu sync.RWMutex
@@ -101,12 +102,32 @@ func New(st *store.Store, opts Options) *Handler {
 	if opts.UpstreamTimeout <= 0 {
 		opts.UpstreamTimeout = 30 * time.Second
 	}
-	return &Handler{
-		st:            st,
-		Client:        newDefaultClient(opts.UpstreamTimeout),
-		maxBody:       opts.MaxBodyBytes,
-		clientTimeout: opts.UpstreamTimeout,
+	h := &Handler{
+		st:     st,
+		Client: newDefaultClient(opts.UpstreamTimeout),
 	}
+	h.maxBody.Store(opts.MaxBodyBytes)
+	h.clientTimeout.Store(int64(opts.UpstreamTimeout))
+	return h
+}
+
+// SetLimits 热更新请求体上限与上游超时（前端配置页调用后即时生效）。
+// 已在途请求继续用旧值；ResponseHeaderTimeout 同步更新（best effort）。
+func (h *Handler) SetLimits(maxBodyBytes int64, timeout time.Duration) {
+	if maxBodyBytes > 0 {
+		h.maxBody.Store(maxBodyBytes)
+	}
+	if timeout > 0 {
+		h.clientTimeout.Store(int64(timeout))
+		if tr, ok := h.Client.Transport.(*http.Transport); ok && tr != nil {
+			tr.ResponseHeaderTimeout = timeout
+		}
+	}
+}
+
+func (h *Handler) effectiveMaxBody() int64 { return h.maxBody.Load() }
+func (h *Handler) effectiveTimeout() time.Duration {
+	return time.Duration(h.clientTimeout.Load())
 }
 
 func newDefaultClient(timeout time.Duration) *http.Client {
@@ -174,7 +195,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.serveWS(w, r, start)
 		return
 	}
-	body, tooBig, err := readBody(r.Body, h.maxBody)
+	body, tooBig, err := readBody(r.Body, h.effectiveMaxBody())
 	if err != nil {
 		h.finish(w, r, nil, "BYPASS", http.StatusInternalServerError, start, "读取请求体失败: "+err.Error(),
 			map[string]any{"error": "read request body failed", "detail": err.Error()}, "", nil)
@@ -182,7 +203,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if tooBig {
 		h.finish(w, r, nil, "BYPASS", 413, start,
-			fmt.Sprintf("请求体超过上限 %d 字节", h.maxBody), map[string]any{"error": "request body too large"}, "", nil)
+			fmt.Sprintf("请求体超过上限 %d 字节", h.effectiveMaxBody()), map[string]any{"error": "request body too large"}, "", nil)
 		return
 	}
 
@@ -212,6 +233,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) process(w http.ResponseWriter, r *http.Request, ru *store.Rule, bindings *rule.Bindings, data *rule.RequestData, start time.Time) {
 	vars := bindings.Snapshot()
 	mode := store.NormalizeMode(ru.Mode)
+
+	if mode == store.ModeMock {
+		h.processMock(w, r, ru, bindings, data, vars, start)
+		return
+	}
 
 	upReq, err := rule.BuildUpstream(ru, bindings, data)
 	if err != nil {
@@ -420,12 +446,18 @@ func (h *Handler) process(w http.ResponseWriter, r *http.Request, ru *store.Rule
 // storeEntry 把上游响应写入缓存（透传模式下为覆盖最新响应）。
 func (h *Handler) storeEntry(ru *store.Rule, r *http.Request, data *rule.RequestData,
 	upReq *rule.UpstreamRequest, res *fetchResult, keyHash, keyDisplay string, vars map[string]string) {
+	targetURL := ""
+	if upReq != nil {
+		targetURL = upReq.URL
+	} else {
+		targetURL = "mock://" + data.Path
+	}
 	_ = h.st.PutEntry(&store.PutEntry{
 		KeyHash:      keyHash,
 		KeyDisplay:   keyDisplay,
 		RuleID:       ru.ID,
 		Method:       r.Method,
-		TargetURL:    upReq.URL,
+		TargetURL:    targetURL,
 		Status:       res.status,
 		ContentType:  res.header.Get("Content-Type"),
 		RespHeaders:  cacheableHeaders(res.header),
@@ -451,6 +483,133 @@ func cacheableHeaders(src map[string][]string) http.Header {
 		out[k] = append([]string(nil), vv...)
 	}
 	return out
+}
+
+// processMock 处理纯模拟模式（mode=mock）：无需上游，按模板/场景本地生成响应。
+// 当规则开启缓存（cache_enabled=true）时自动落盘并复用缓存；关闭时每次实时重新生成。
+func (h *Handler) processMock(w http.ResponseWriter, r *http.Request, ru *store.Rule,
+	bindings *rule.Bindings, data *rule.RequestData, vars map[string]string, start time.Time) {
+	sc, scID := ru.MockResp.ResolveScenarioFor(data.Query, data.Headers)
+	isDatasetOp := scID == "" && ru.MockResp != nil && ru.MockResp.Dataset != nil
+
+	keyHash, keyDisplay := "", ""
+	if ru.CacheEnabled && !isDatasetOp {
+		hash, display, bypass, err := rule.BuildSpecKey(ru, bindings, data, nil)
+		if err != nil {
+			h.finish(w, r, ru, "BYPASS", http.StatusInternalServerError, start, err.Error(),
+				map[string]any{"error": "build cache key failed", "detail": err.Error()}, "", vars)
+			return
+		}
+		if !bypass {
+			keyHash, keyDisplay = hash, display
+		}
+	}
+
+	if keyHash != "" {
+		if e, err := h.st.GetActiveEntry(keyHash); err == nil {
+			if !expired(e) {
+				if scID != "" {
+					w.Header().Set("X-Mock-Scenario", scID)
+				}
+				h.st.IncrementHit(keyHash)
+				h.writeEntry(w, r, e, ru, "HIT", keyHash)
+				h.log(r, ru, "HIT", e.Status, start, "", keyHash, vars)
+				return
+			}
+			_ = h.st.DeleteEntry(keyHash)
+		}
+	}
+
+	if sc.DelayMs > 0 {
+		timer := time.NewTimer(time.Duration(sc.DelayMs) * time.Millisecond)
+		select {
+		case <-r.Context().Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+	}
+
+	// 合并模板变量：优先使用 bindings 中的原始值（避免敏感 Header 被打码为 ***），未声明的 Query 参数也可直接引用
+	tplVars := make(map[string]string, len(vars)+len(data.Query))
+	for k, vv := range data.Query {
+		if len(vv) > 0 {
+			tplVars[k] = vv[0]
+		}
+	}
+	for k, v := range vars {
+		tplVars[k] = v
+	}
+	if bindings != nil {
+		for k, v := range bindings.Values {
+			tplVars[k] = v.Text
+		}
+	}
+
+	// 有状态数据集模式：当未切换到命名异常场景且规则绑定了 dataset 时，直接走 SQLite CRUD 引擎
+	if scID == "" && ru.MockResp != nil && ru.MockResp.Dataset != nil {
+		status, hdr, body := dataset.Execute(h.st, ru, ru.MockResp.Dataset, tplVars, data.Query, data.Body, sc.Status)
+		for k, v := range sc.Headers {
+			if k != "" {
+				hdr.Set(k, mockgen.RenderText(v, tplVars, mockgen.Options{}))
+			}
+		}
+		h.writeResponse(w, r, status, hdr, body, "MOCK", "")
+		h.log(r, ru, "MOCK", status, start, "", "", vars)
+		return
+	}
+
+	status := sc.Status
+	if status < 100 || status > 599 {
+		status = http.StatusOK
+	}
+	ct := strings.TrimSpace(sc.ContentType)
+	if ct == "" {
+		ct = "application/json; charset=utf-8"
+	}
+
+	var body []byte
+	var renderErr error
+	if len(bytes.TrimSpace(sc.Template)) > 0 {
+		body, renderErr = mockgen.RenderJSON(sc.Template, tplVars, mockgen.Options{})
+	} else if strings.Contains(strings.ToLower(ct), "json") && strings.TrimSpace(sc.Body) != "" {
+		if b, err := mockgen.RenderJSON([]byte(sc.Body), tplVars, mockgen.Options{}); err == nil {
+			body = b
+		} else {
+			body = []byte(mockgen.RenderText(sc.Body, tplVars, mockgen.Options{}))
+		}
+	} else {
+		body = []byte(mockgen.RenderText(sc.Body, tplVars, mockgen.Options{}))
+	}
+	if renderErr != nil {
+		h.finish(w, r, ru, "MOCK", http.StatusInternalServerError, start, "模板渲染失败: "+renderErr.Error(),
+			map[string]any{"error": "mock template render failed", "detail": renderErr.Error()}, keyHash, vars)
+		return
+	}
+
+	hdr := http.Header{}
+	for k, v := range sc.Headers {
+		if k != "" {
+			hdr.Set(k, mockgen.RenderText(v, tplVars, mockgen.Options{}))
+		}
+	}
+	if hdr.Get("Content-Type") == "" {
+		hdr.Set("Content-Type", ct)
+	}
+	if scID != "" {
+		w.Header().Set("X-Mock-Scenario", scID)
+	}
+
+	if keyHash != "" && cacheable(ru, status) {
+		h.storeEntry(ru, r, data, nil, &fetchResult{
+			status: status,
+			header: hdr,
+			body:   body,
+		}, keyHash, keyDisplay, vars)
+	}
+
+	h.writeResponse(w, r, status, hdr, body, "MOCK", keyHash)
+	h.log(r, ru, "MOCK", status, start, "", keyHash, vars)
 }
 
 // fallbackEnabled 判断规则是否配置了可用的失败默认响应。
@@ -547,7 +706,7 @@ func (h *Handler) openUpstream(r *http.Request, up *rule.UpstreamRequest) (*upst
 	// Transport 只设了 ResponseHeaderTimeout（约束到响应头为止）。
 	// 上游发完响应头后挂起会一直占着连接，这里再给响应体读取一个整体预算，
 	// 超时就取消请求，把 502 及时返回给客户端。SSE 流会在识别后停掉它。
-	call.deadline = time.AfterFunc(h.clientTimeout, func() {
+	call.deadline = time.AfterFunc(h.effectiveTimeout(), func() {
 		call.timedOut.Store(true)
 		cancel()
 	})
@@ -558,10 +717,10 @@ func (h *Handler) openUpstream(r *http.Request, up *rule.UpstreamRequest) (*upst
 func (h *Handler) readResponse(call *upstreamCall) (*fetchResult, error) {
 	resp := call.resp
 	defer resp.Body.Close()
-	b, err := readAllLimited(resp.Body, h.maxBody)
+	b, err := readAllLimited(resp.Body, h.effectiveMaxBody())
 	if err != nil {
 		if call.timedOut.Load() {
-			return nil, fmt.Errorf("读取上游响应体超时（超过 %s）", h.clientTimeout)
+			return nil, fmt.Errorf("读取上游响应体超时（超过 %s）", h.effectiveTimeout())
 		}
 		return nil, err
 	}

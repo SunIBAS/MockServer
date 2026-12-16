@@ -9,6 +9,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -25,6 +26,7 @@ import (
 
 	"mock_server/internal/admin"
 	"mock_server/internal/builtin"
+	"mock_server/internal/mcp"
 	"mock_server/internal/proxy"
 	"mock_server/internal/rule"
 	"mock_server/internal/store"
@@ -36,11 +38,12 @@ var webEmbed embed.FS
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8080",
 		"监听地址，格式 host:port；只改端口用 127.0.0.1:9000，局域网访问用 0.0.0.0:9000（首次会触发防火墙授权）")
-	dbPath := flag.String("db", "mock_server.db", "SQLite 数据库文件路径")
+	dbPath := flag.String("db", filepath.Join("data", "system.db"), "系统 SQLite 文件路径（分组/规则/日志/设置）；默认缓存库在同目录 cache.db，额外缓存库在设置页创建")
 	maxBodyMB := flag.Int64("max-body", 32, "单次请求/响应体最大体积（MB）")
 	upstreamTimeout := flag.Duration("upstream-timeout", 30*time.Second, "上游请求超时（如 30s、2m）：约束等待响应头与读取响应体的总时长，SSE 不受限")
 	adminToken := flag.String("admin-token", os.Getenv("MOCK_ADMIN_TOKEN"),
-		"管理端令牌；设置后 /admin/api/* 需带 Authorization: Bearer <token>（默认读环境变量 MOCK_ADMIN_TOKEN，为空表示不校验）")
+		"管理端令牌；设置后 /admin/api/* 与 /admin/mcp 需带 Authorization: Bearer <token>（默认读环境变量 MOCK_ADMIN_TOKEN，为空表示不校验）")
+	mcpStdio := flag.Bool("mcp", false, "以 MCP stdio 模式启动（通过标准输入输出提供 JSON-RPC 2.0 工具，不启动 HTTP 监听）")
 	flag.Usage = usage
 	flag.Parse()
 
@@ -48,6 +51,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("打开数据库失败: %v", err)
 	}
+	// 已保存的运行配置（前端改过）默认优先，命令行显式参数覆盖它。
+	effectiveAddr, effectiveMaxBodyMB, effectiveTimeout, effectiveToken := applySavedRuntimeConfig(st, *addr, *maxBodyMB, *upstreamTimeout, *adminToken)
 	defer st.Close()
 	if err := st.MigrateGroups(); err != nil {
 		log.Printf("迁移规则分组失败（忽略）: %v", err)
@@ -70,16 +75,31 @@ func main() {
 	}
 
 	px := proxy.New(st, proxy.Options{
-		MaxBodyBytes:    *maxBodyMB << 20,
-		UpstreamTimeout: *upstreamTimeout,
+		MaxBodyBytes:    effectiveMaxBodyMB << 20,
+		UpstreamTimeout: effectiveTimeout,
 	})
-	ad := admin.New(st, webFS)
-	ad = admin.WithAuth(*adminToken, ad)
+	adSrv := admin.NewServer(st, webFS)
+	mcpSrv := mcp.New(st, adSrv)
+	if *mcpStdio {
+		if err := mcpSrv.ServeStdio(os.Stdin, os.Stdout); err != nil {
+			log.Fatalf("MCP stdio 运行失败: %v", err)
+		}
+		return
+	}
+	adSrv.MountMCP(mcpSrv)
+	tokenHolder := admin.NewTokenHolder(effectiveToken)
+	admin.WithSettings(adSrv,
+		func() string { return effectiveAddr },
+		func(t string) { tokenHolder.Set(t) },
+		func(maxBody int64, timeout time.Duration) { px.SetLimits(maxBody, timeout) },
+	)
+	var ad http.Handler = adSrv
+	ad = admin.WithAuthHolder(tokenHolder, ad)
 	stopPurge := startPurge(st)
 	defer stopPurge()
 
 	srv := &http.Server{
-		Addr:              *addr,
+		Addr:              effectiveAddr,
 		Handler:           newMux(ad, proxy.WithCORS(px)),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
@@ -96,14 +116,49 @@ func main() {
 	}()
 
 	log.Printf("Mock Server 已启动")
-	log.Printf("  管理界面: http://%s/admin/", *addr)
-	log.Printf("  授权访问: %s", protectedNote(*addr, *adminToken))
+	log.Printf("  管理界面: http://%s/admin/", effectiveAddr)
+	log.Printf("  授权访问: %s", protectedNote(effectiveAddr, effectiveToken))
 	log.Printf("  数据文件: %s", *dbPath)
-	log.Printf("  代理示例: http://%s/redirect/demo/api/3000/0/0/1 （首次启动自带示例分组与规则）", *addr)
+	log.Printf("  代理示例: http://%s/redirect/demo/api/3000/0/0/1 （首次启动自带示例分组与规则）", effectiveAddr)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("服务退出: %v", err)
 	}
 	log.Println("已退出")
+}
+
+// applySavedRuntimeConfig 合并已保存配置与命令行参数：
+// 已保存值（前端改过）为默认，命令行显式给出的参数覆盖它。
+// flag.Visit 只统计真正出现在命令行上的参数，因此未给 -addr 时可用已保存地址。
+func applySavedRuntimeConfig(st *store.Store, cmdAddr string, cmdMaxBodyMB int64, cmdTimeout time.Duration, cmdToken string) (string, int64, time.Duration, string) {
+	saved := st.GetRuntimeConfig()
+	visited := map[string]bool{}
+	flag.Visit(func(f *flag.Flag) { visited[f.Name] = true })
+
+	addr := saved.Addr
+	if visited["addr"] {
+		addr = cmdAddr
+	} else if addr == "" {
+		addr = cmdAddr
+	}
+	maxBodyMB := saved.MaxBodyMB
+	if visited["max-body"] {
+		maxBodyMB = cmdMaxBodyMB
+	} else if maxBodyMB <= 0 {
+		maxBodyMB = cmdMaxBodyMB
+	}
+	timeout := time.Duration(saved.UpstreamTimeoutSec) * time.Second
+	if visited["upstream-timeout"] {
+		timeout = cmdTimeout
+	} else if timeout <= 0 {
+		timeout = cmdTimeout
+	}
+	token := cmdToken
+	if !visited["admin-token"] && st.AdminToken() != "" {
+		token = st.AdminToken()
+	} else if visited["admin-token"] {
+		token = cmdToken
+	}
+	return addr, maxBodyMB, timeout, token
 }
 
 // usage 打印命令行帮助；-h 与 --help 由 flag 包自动触发。
@@ -127,7 +182,9 @@ func usage() {
   默认只监听本机，改成 0.0.0.0 才能被局域网访问；
   允许局域网访问时请设置管理令牌（-admin-token 或环境变量 MOCK_ADMIN_TOKEN），
   否则同一网络内任何人都能修改规则、查看缓存与日志；
-  也可直接修改 start.bat / start-lan.bat / restart.bat 中的 -addr 参数。
+  优先级：显式 -addr > 设置页保存的监听地址 > 默认 127.0.0.1:8080。
+  scripts\start.bat 与 scripts\restart.bat 不再传 -addr，设置页保存的地址会生效；
+  scripts\start-lan.bat 是显式局域网模式，固定使用 0.0.0.0:8080。
 `, name)
 }
 
@@ -149,7 +206,10 @@ func startPurge(st *store.Store) func() {
 	purge := func() {
 		n, err := st.PurgeExpired()
 		if err != nil {
-			log.Printf("清理过期缓存失败（忽略）: %v", err)
+			// 迁移/搬移进行中会拒绝清理，属于预期跳过，不算失败。
+			if !errors.Is(err, store.ErrMigrateBusy) {
+				log.Printf("清理过期缓存失败（忽略）: %v", err)
+			}
 			return
 		}
 		if n > 0 {

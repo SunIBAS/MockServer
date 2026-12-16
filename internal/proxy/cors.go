@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-const corsExposedHeaders = "X-Cache, X-Cache-Key, X-Cache-Variant, X-SSE-Cache, X-WS-Groups, Content-Length, Content-Disposition"
+const corsExposedHeaders = "X-Cache, X-Cache-Key, X-Cache-Variant, X-Mock-Scenario, X-Mock-Dataset, X-Total-Count, X-SSE-Cache, X-WS-Groups, Content-Length, Content-Disposition"
 
 var corsMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 

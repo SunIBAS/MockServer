@@ -1,14 +1,44 @@
 package store
 
-import "strings"
+import (
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// 数据库角色：系统库存分组/规则/日志/设置，缓存库只存缓存条目与副本。
+const (
+	DBKindSystem = "system"
+	DBKindCache  = "cache"
+)
+
+// SQLiteDB 是一个已登记的 SQLite 文件（path 为绝对路径，可位于任意磁盘）。
+type SQLiteDB struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Path       string `json:"path"`
+	Kind       string `json:"kind"` // system / cache
+	IsDefault  bool   `json:"is_default"`
+	GroupCount int64  `json:"group_count"`
+	EntryCount int64  `json:"entry_count"`
+	TotalBytes int64  `json:"total_bytes"`
+	CreatedAt  string `json:"created_at"`
+}
 
 // Group 规则分组；所有规则入口统一为 /redirect/{slug}/{规则路径}。
+// CacheDBID 为该组绑定的缓存库；空表示使用默认缓存库。
 type Group struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Slug        string `json:"slug"`
 	Description string `json:"description,omitempty"`
+	CacheDBID   string `json:"cache_db_id"`
 	RuleCount   int64  `json:"rule_count"`
+	CacheDBName string `json:"cache_db_name,omitempty"`
 	CreatedAt   string `json:"created_at"`
 	UpdatedAt   string `json:"updated_at"`
 }
@@ -92,7 +122,277 @@ const (
 	ModeNormal      = "normal"      // 正常：缓存优先，未命中回源
 	ModePassthrough = "passthrough" // 透传：始终回源，并覆盖记录最后一次响应
 	ModeIntercept   = "intercept"   // 拦截：只读缓存，未命中返回默认响应
+	ModeMock        = "mock"        // 模拟：无需上游，按模板/场景本地生成响应（可配合缓存落盘）
 )
+
+// MockScenario 纯模拟模式下的命名响应场景（如正常、空列表、401 未登录、500 报错）。
+type MockScenario struct {
+	ID          string            `json:"id"`
+	Name        string            `json:"name"`
+	Status      int               `json:"status"`
+	ContentType string            `json:"content_type,omitempty"`
+	Headers     map[string]string `json:"headers,omitempty"`
+	DelayMs     int               `json:"delay_ms,omitempty"`
+	Body        string            `json:"body,omitempty"`
+	Template    json.RawMessage   `json:"template,omitempty"`
+}
+
+// MockDatasetOp 将纯模拟规则绑定到有状态数据集的 CRUD 操作。
+type MockDatasetOp struct {
+	Name         string         `json:"name"`                    // 数据集名称（同分组内唯一）
+	Op           string         `json:"op"`                      // list | get | create | update | patch | patch_all | delete | batch_delete
+	IDParam      string         `json:"id_param,omitempty"`      // 路径/Query 中的主键变量名，默认 id
+	PageParam    string         `json:"page_param,omitempty"`    // 页码 Query 名，默认 page
+	SizeParam    string         `json:"size_param,omitempty"`    // 页大小 Query 名，默认 pageSize（兼容 page_size/limit/per_page）
+	SearchParam  string         `json:"search_param,omitempty"`  // 搜索词 Query 名，默认 search（兼容 q/keyword）
+	SortParam    string         `json:"sort_param,omitempty"`    // 排序 Query 名，默认 sort（兼容 sortBy/orderBy）
+	FilterFields []string       `json:"filter_fields,omitempty"` // 允许过滤的字段白名单；留空则允许所有非保留 Query 参数
+	Envelope     string         `json:"envelope,omitempty"`      // data（默认）| code | raw
+	DefaultSize  int            `json:"default_size,omitempty"`  // 默认每页条数，默认 10
+	Preset       map[string]any `json:"preset,omitempty"`        // 无 Body 的 create/update/patch/patch_all 预置 Body
+}
+
+// ScenarioCondition 描述无状态条件场景的触发条件。
+// Source 为 query（默认）或 header；Op 为 missing / present / invalid；
+// Format 仅用于 invalid：int（默认）/ number / date / regex（配合 Pattern）。
+type ScenarioCondition struct {
+	Source  string `json:"source,omitempty"`
+	Name    string `json:"name"`
+	Op      string `json:"op"`
+	Format  string `json:"format,omitempty"`
+	Pattern string `json:"pattern,omitempty"`
+}
+
+// ConditionalScenario 将一个条件绑定到已有场景（按 ID 或名称）。
+type ConditionalScenario struct {
+	Scenario string            `json:"scenario"`
+	When     ScenarioCondition `json:"when"`
+}
+
+// MockResponse 纯模拟模式（mode=mock）的响应定义。
+// ActiveScenario 为空时使用顶层默认字段（或 Dataset CRUD）；非空时优先匹配 Scenarios 中对应 ID 或名称的场景。
+// ConditionalScenarios 在未手动指定 active_scenario 时按顺序匹配，命中后切换到对应命名场景。
+type MockResponse struct {
+	Status               int                   `json:"status"`
+	ContentType          string                `json:"content_type,omitempty"`
+	Headers              map[string]string     `json:"headers,omitempty"`
+	DelayMs              int                   `json:"delay_ms,omitempty"`
+	Body                 string                `json:"body,omitempty"`
+	Template             json.RawMessage       `json:"template,omitempty"`
+	Dataset              *MockDatasetOp        `json:"dataset,omitempty"`
+	ActiveScenario       string                `json:"active_scenario,omitempty"`
+	Scenarios            []MockScenario        `json:"scenarios,omitempty"`
+	ConditionalScenarios []ConditionalScenario `json:"conditional_scenarios,omitempty"`
+}
+
+// DatasetFieldRule 声明式字段校验规则。
+type DatasetFieldRule struct {
+	Email   bool     `json:"email,omitempty"`
+	Pattern string   `json:"pattern,omitempty"`
+	Enum    []any    `json:"enum,omitempty"`
+	Min     *float64 `json:"min,omitempty"`
+	Max     *float64 `json:"max,omitempty"`
+	Len     *int     `json:"len,omitempty"`
+	Int     bool     `json:"int,omitempty"`
+	Date    bool     `json:"date,omitempty"`
+}
+
+// DerivedCondition 派生字段规则的匹配条件：When 不填时总是匹配。
+type DerivedCondition struct {
+	Field     string `json:"field,omitempty"`
+	Equals    any    `json:"equals,omitempty"`
+	NotEquals any    `json:"not_equals,omitempty"`
+}
+
+// DerivedAction 派生字段动作：Set 写入（值支持 @占位符与 ${字段}），Clear 删除字段。
+type DerivedAction struct {
+	Set   map[string]any `json:"set,omitempty"`
+	Clear []string       `json:"clear,omitempty"`
+}
+
+// DatasetDerivedRule 条件派生字段规则，例如 status=paid 时写入 paidAt 并清除 cancelledAt。
+type DatasetDerivedRule struct {
+	When  *DerivedCondition `json:"when,omitempty"`
+	Set   map[string]any    `json:"set,omitempty"`
+	Clear []string          `json:"clear,omitempty"`
+	Else  *DerivedAction    `json:"else,omitempty"`
+}
+
+// DatasetConventions 数据集行为约定（全部可选，不配置时保持原有默认行为）。
+type DatasetConventions struct {
+	PageSizeOptions []int          `json:"page_size_options,omitempty"`
+	SnapPageSize    bool           `json:"snap_page_size,omitempty"`
+	ClampPage       bool           `json:"clamp_page,omitempty"`
+	DeleteStatus    int            `json:"delete_status,omitempty"`
+	ErrorCodeStyle  string         `json:"error_code_style,omitempty"` // upper（默认）| lower
+	ConflictStatus  int            `json:"conflict_status,omitempty"`  // 默认 409
+	IDPrefix        string         `json:"id_prefix,omitempty"`
+	IDStart         int64          `json:"id_start,omitempty"`
+	IDType          string         `json:"id_type,omitempty"` // int（默认）| string
+	CreateDefaults  map[string]any `json:"create_defaults,omitempty"`
+	InsertAtFront   bool           `json:"insert_at_front,omitempty"`
+	DailySeed       bool           `json:"daily_seed,omitempty"`
+}
+
+// Dataset 有状态模拟数据集（存储在 SQLite，支持 CRUD、分页、过滤、排序与一键重置）。
+type Dataset struct {
+	ID                string                      `json:"id"`
+	GroupID           string                      `json:"group_id,omitempty"`
+	GroupSlug         string                      `json:"group_slug,omitempty"`
+	Name              string                      `json:"name"`
+	IDField           string                      `json:"id_field"`
+	SeedTemplate      json.RawMessage             `json:"seed_template,omitempty"`
+	UniqueFields      []string                    `json:"unique_fields,omitempty"`
+	RequiredFields    []string                    `json:"required_fields,omitempty"`
+	SearchFields      []string                    `json:"search_fields,omitempty"`
+	FieldRules        map[string]DatasetFieldRule `json:"field_rules,omitempty"`
+	UniqueConstraints [][]string                  `json:"unique_constraints,omitempty"`
+	PatchFields       []string                    `json:"patch_fields,omitempty"`
+	Conventions       *DatasetConventions         `json:"conventions,omitempty"`
+	DerivedFields     []DatasetDerivedRule        `json:"derived_fields,omitempty"`
+	RecordCount       int                         `json:"record_count"`
+	CreatedAt         int64                       `json:"created_at"`
+	UpdatedAt         int64                       `json:"updated_at"`
+}
+
+// DatasetRecord 数据集中的单条 JSON 记录。
+type DatasetRecord struct {
+	DatasetID string          `json:"dataset_id,omitempty"`
+	RecordID  string          `json:"record_id"`
+	Seq       int64           `json:"seq"`
+	Data      json.RawMessage `json:"data"`
+}
+
+// ResolveScenario 返回当前生效的场景配置及标识（默认场景返回 ""，只看 active_scenario）。
+func (m *MockResponse) ResolveScenario() (MockScenario, string) {
+	if m == nil {
+		return MockScenario{Status: 200, ContentType: "application/json; charset=utf-8", Body: "{}"}, ""
+	}
+	active := strings.TrimSpace(m.ActiveScenario)
+	if active != "" {
+		for _, sc := range m.Scenarios {
+			if sc.ID == active || sc.Name == active {
+				return sc, sc.ID
+			}
+		}
+	}
+	return MockScenario{
+		Status:      m.Status,
+		ContentType: m.ContentType,
+		Headers:     m.Headers,
+		DelayMs:     m.DelayMs,
+		Body:        m.Body,
+		Template:    m.Template,
+	}, ""
+}
+
+// ResolveScenarioFor 结合请求的 Query 与 Header 解析生效场景：
+// 1) active_scenario 显式指定时优先；2) 否则按顺序匹配 conditional_scenarios；3) 最后用默认响应。
+func (m *MockResponse) ResolveScenarioFor(query url.Values, header http.Header) (MockScenario, string) {
+	if m == nil {
+		return MockScenario{Status: 200, ContentType: "application/json; charset=utf-8", Body: "{}"}, ""
+	}
+	active := strings.TrimSpace(m.ActiveScenario)
+	if active != "" {
+		for _, sc := range m.Scenarios {
+			if sc.ID == active || sc.Name == active {
+				return sc, sc.ID
+			}
+		}
+	}
+	for _, cs := range m.ConditionalScenarios {
+		if !MatchScenarioCondition(cs.When, query, header) {
+			continue
+		}
+		target := strings.TrimSpace(cs.Scenario)
+		if target == "" {
+			continue
+		}
+		for _, sc := range m.Scenarios {
+			if sc.ID == target || sc.Name == target {
+				return sc, sc.ID
+			}
+		}
+	}
+	return MockScenario{
+		Status:      m.Status,
+		ContentType: m.ContentType,
+		Headers:     m.Headers,
+		DelayMs:     m.DelayMs,
+		Body:        m.Body,
+		Template:    m.Template,
+	}, ""
+}
+
+// MatchScenarioCondition 判断单个条件是否命中（无条件时返回 false）。
+func MatchScenarioCondition(c ScenarioCondition, query url.Values, header http.Header) bool {
+	name := strings.TrimSpace(c.Name)
+	if name == "" {
+		return false
+	}
+	source := strings.ToLower(strings.TrimSpace(c.Source))
+	if source == "" {
+		source = "query"
+	}
+	raw := ""
+	switch source {
+	case "query":
+		if query != nil {
+			raw = query.Get(name)
+		}
+	case "header":
+		if header != nil {
+			raw = header.Get(name)
+		}
+	default:
+		return false
+	}
+	rawTrim := strings.TrimSpace(raw)
+	op := strings.ToLower(strings.TrimSpace(c.Op))
+	switch op {
+	case "missing":
+		return rawTrim == ""
+	case "present":
+		return rawTrim != ""
+	case "invalid":
+		if rawTrim == "" {
+			return false
+		}
+		return !scenarioValueValid(rawTrim, c.Format, c.Pattern)
+	default:
+		return false
+	}
+}
+
+func scenarioValueValid(raw, format, pattern string) bool {
+	f := strings.ToLower(strings.TrimSpace(format))
+	if f == "" {
+		f = "int"
+	}
+	switch f {
+	case "int", "integer":
+		_, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+		return err == nil
+	case "number", "float":
+		_, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+		return err == nil
+	case "date":
+		for _, layout := range []string{"2006-01-02", time.RFC3339, "2006-01-02 15:04:05"} {
+			if _, err := time.Parse(layout, strings.TrimSpace(raw)); err == nil {
+				return true
+			}
+		}
+		return false
+	case "regex":
+		if strings.TrimSpace(pattern) == "" {
+			return false
+		}
+		re, err := regexp.Compile(pattern)
+		return err == nil && re.MatchString(raw)
+	default:
+		return true
+	}
+}
 
 // WSFrame 回放序列中的一帧。
 // Kind 为 text 或 binary；binary 的 Data 是 base64。
@@ -173,6 +473,9 @@ type Rule struct {
 	// WebSocket 对话组（可选）
 	WS *WSSpec `json:"ws,omitempty"`
 
+	// 纯模拟模式响应配置（mode=mock 使用）
+	MockResp *MockResponse `json:"mock_response,omitempty"`
+
 	// 仅响应使用，不落库
 	Legacy      bool   `json:"legacy,omitempty"`
 	SpecWarning string `json:"spec_warning,omitempty"`
@@ -223,7 +526,7 @@ func (r *Rule) EffectivePath() string {
 func NormalizeMode(m string) string {
 	m = strings.ToLower(strings.TrimSpace(m))
 	switch m {
-	case ModePassthrough, ModeIntercept:
+	case ModePassthrough, ModeIntercept, ModeMock:
 		return m
 	default:
 		return ModeNormal
@@ -236,6 +539,36 @@ func NormalizeSSEReplay(v string) string {
 		return "interval"
 	}
 	return "burst"
+}
+
+// RuntimeConfig 前端可改的运行配置（存系统库 settings，改后即时生效）。
+type RuntimeConfig struct {
+	Addr               string `json:"addr"`
+	MaxBodyMB          int64  `json:"max_body_mb"`
+	UpstreamTimeoutSec int    `json:"upstream_timeout_sec"`
+	AdminTokenSet      bool   `json:"admin_token_set"`
+}
+
+// MigrationState 一次整组缓存迁移的持久化意图与阶段（存系统库 settings）。
+// Phase：copy（复制中）/ verify（校验中）/ switch（已校验、正在改绑）/ cleanup（已改绑、清理源库）。
+type MigrationState struct {
+	GroupID    string   `json:"group_id"`
+	SourceDBID string   `json:"source_db_id"`
+	TargetDBID string   `json:"target_db_id"`
+	Phase      string   `json:"phase"`
+	RuleIDs    []string `json:"rule_ids,omitempty"`
+	Entries    int64    `json:"entries"`
+	Bytes      int64    `json:"bytes"`
+	StartedAt  string   `json:"started_at"`
+	UpdatedAt  string   `json:"updated_at"`
+}
+
+// DefaultCacheImpact 切换默认缓存库会影响的历史空绑定分组与条目。
+type DefaultCacheImpact struct {
+	TargetDBID string `json:"target_db_id"`
+	Groups     int64  `json:"groups"`
+	Entries    int64  `json:"entries"`
+	Bytes      int64  `json:"bytes"`
 }
 
 // CacheEntry 缓存条目（列表视图）。
@@ -255,6 +588,8 @@ type CacheEntry struct {
 	Hits        int64             `json:"hits"`
 	Vars        map[string]string `json:"vars,omitempty"`
 	Priority    int64             `json:"priority"`
+	// StorageBytes 条目响应体占用：源本 + 全部副本（不含 Key / Headers / 请求体）。
+	StorageBytes int64 `json:"storage_bytes"`
 
 	// 列表视图：副本统计与当前生效版本（非空表示回放使用副本）。
 	VariantCount      int64  `json:"variant_count"`
@@ -320,6 +655,7 @@ type Stats struct {
 	Pass        int64   `json:"pass"`
 	Passthrough int64   `json:"passthrough"`
 	Fallback    int64   `json:"fallback"`
+	Mock        int64   `json:"mock"`
 	HitRate     float64 `json:"hit_rate"`
 }
 

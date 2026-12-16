@@ -1,7 +1,7 @@
 import { api, sendRequest } from './api.js';
 import {
   uid, deepClone, splitURL, joinURL, parseQuery, headersToRows, rowsToHeaders,
-  parseFormBody, formBodyFromRows, isNoBodyMethod, isJSON, copyText, modeMeta,
+  parseFormBody, formBodyFromRows, isNoBodyMethod, isJSON, copyText, modeMeta, fmtBytes,
 } from './utils.js';
 
 const { reactive, computed } = window.Vue;
@@ -33,7 +33,7 @@ function parseHash() {
   const parts = clean.split('/').filter(Boolean);
   const legacyGroups = parts[0] === 'groups';
   const name = legacyGroups ? 'rules' : (parts[0] || 'overview');
-  if (!['overview', 'console', 'rules', 'cache', 'logs', 'help'].includes(name)) {
+  if (!['overview', 'prompts', 'console', 'rules', 'datasets', 'relations', 'cache', 'logs', 'settings', 'help'].includes(name)) {
     return { name: 'overview', id: null, path: '/overview' };
   }
   if (name === 'rules' && parts[1] && !legacyGroups) {
@@ -79,16 +79,24 @@ export const state = reactive({
   groupsLoading: false,
   groupsLoaded: false,
   groupsError: '',
+  runtimeConfig: null,
+  configLoading: false,
+  sqliteDBs: [],
+  sqliteLoading: false,
+  sqliteError: '',
+  migration: null,
+  migrationLoading: false,
   rules: [],
   rulesLoading: false,
   rulesLoaded: false,
   rulesError: '',
   rulesGroup: '',
-  entries: { total: 0, items: [] },
+  entries: { total: 0, bytes: 0, items: [] },
   entriesLoading: false,
   entriesLimit: 20,
   entriesOffset: 0,
   entriesRule: '',
+  entriesMethod: '',
   entriesQuery: '',
   logs: [],
   logsLoading: false,
@@ -161,12 +169,19 @@ export function openCacheEntry(keyHash) {
   navigate('/cache');
 }
 
+function resetScroll() {
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  // 应用主区域现在是独立的滚动容器，切换页面时同步回到顶部。
+  const main = document.querySelector('.app-main');
+  if (main) main.scrollTop = 0;
+}
+
 export function navigate(path) {
   const target = path.startsWith('/') ? path : '/' + path;
   const hash = '#' + target;
   if (location.hash === hash) {
     state.route = parseHash();
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    resetScroll();
     return;
   }
   location.hash = hash;
@@ -174,7 +189,7 @@ export function navigate(path) {
 
 function syncRoute() {
   state.route = parseHash();
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  resetScroll();
 }
 
 window.addEventListener('hashchange', syncRoute);
@@ -251,6 +266,197 @@ export async function deleteGroup(group) {
   }
 }
 
+export async function loadConfig({ silent = true, notifyOnError = false } = {}) {
+  state.configLoading = true;
+  try {
+    state.runtimeConfig = await api.config();
+    return state.runtimeConfig;
+  } catch (e) {
+    if (notifyOnError) notify('读取基础配置失败：' + e.message, 'error');
+    return null;
+  } finally {
+    state.configLoading = false;
+  }
+}
+
+export async function updateConfig(payload) {
+  try {
+    await api.updateConfig(payload);
+    await loadConfig({ silent: true });
+    return true;
+  } catch (e) {
+    notify('保存配置失败：' + e.message, 'error', 5200);
+    return false;
+  }
+}
+
+export async function clearAdminToken() {
+  try {
+    await api.clearAdminToken();
+    notify('管理令牌已清除');
+    await loadConfig({ silent: true });
+    return true;
+  } catch (e) {
+    notify('清除令牌失败：' + e.message, 'error');
+    return false;
+  }
+}
+
+export async function loadSQLiteDBs({ silent = true } = {}) {
+  state.sqliteLoading = true;
+  try {
+    const list = await api.sqliteDBs();
+    state.sqliteDBs = Array.isArray(list) ? list : [];
+    state.sqliteError = '';
+    return state.sqliteDBs;
+  } catch (e) {
+    state.sqliteError = e.message;
+    if (!silent) notify('读取 SQLite 文件失败：' + e.message, 'error');
+    return state.sqliteDBs;
+  } finally {
+    state.sqliteLoading = false;
+  }
+}
+
+export async function createCacheDB(name, path) {
+  try {
+    const created = await api.createSQLiteDB({ name: name || '', path: path || '' });
+    notify('缓存库已创建');
+    await loadSQLiteDBs({ silent: true });
+    return created;
+  } catch (e) {
+    notify('创建缓存库失败：' + e.message, 'error', 5200);
+    return null;
+  }
+}
+
+export async function setDefaultCacheDB(db) {
+  let impact = null;
+  try {
+    impact = await api.defaultPreview(db.id);
+  } catch (e) {
+    notify('读取默认库影响范围失败：' + e.message, 'error');
+    return false;
+  }
+  let confirm = false;
+  if (impact && impact.groups > 0) {
+    confirm = await askConfirm(
+      `切换默认库会影响 ${impact.groups} 个尚未绑定缓存库的历史分组（${impact.entries} 条缓存，${fmtBytes(impact.bytes || 0)}）。` +
+      '建议先把这些分组迁移到目标库再切换；确认后默认库切换不会改动已有分组的绑定。',
+      { title: '切换默认缓存库', okText: '仍然切换', danger: true },
+    );
+    if (!confirm) return false;
+  }
+  try {
+    await api.setDefaultSQLiteDB(db.id, confirm);
+    notify(`已把「${db.name}」设为默认缓存库（只影响以后新建的分组）`);
+    await Promise.all([loadSQLiteDBs({ silent: true }), loadGroups({ silent: true })]);
+    return true;
+  } catch (e) {
+    notify('设置默认库失败：' + e.message, 'error');
+    return false;
+  }
+}
+
+// loadMigrationState 读取未完成的迁移。页面刷新后也能看到横幅并恢复。
+export async function loadMigrationState({ silent = true } = {}) {
+  state.migrationLoading = true;
+  try {
+    const res = await api.migrationState();
+    state.migration = res && res.pending ? res.migration : null;
+    return state.migration;
+  } catch (e) {
+    if (!silent) notify('读取迁移状态失败：' + e.message, 'error');
+    return state.migration;
+  } finally {
+    state.migrationLoading = false;
+  }
+}
+
+// resumeMigration 从复制阶段整段重跑未完成的迁移（各步幂等，失败保留源数据与旧绑定）。
+export async function resumeMigration() {
+  try {
+    const res = await api.resumeMigration();
+    notify(`迁移已恢复并完成：${res.entries} 条缓存，${fmtBytes(res.bytes || 0)}`);
+    await Promise.all([
+      loadMigrationState({ silent: true }), loadGroups({ silent: true }),
+      loadSQLiteDBs({ silent: true }), loadStats({ silent: true }),
+    ]);
+    return true;
+  } catch (e) {
+    notify('恢复迁移失败（源数据与旧绑定仍保留）：' + e.message, 'error', 7200);
+    await loadMigrationState({ silent: true });
+    return false;
+  }
+}
+
+// checkpointWAL 把各库 WAL 合并回主文件，便于停机后只复制 .db 文件。
+export async function checkpointWAL() {
+  try {
+    await api.checkpointWAL();
+    notify('WAL 已合并回主文件，现在可停机备份 .db');
+    return true;
+  } catch (e) {
+    notify('WAL 合并失败：' + e.message, 'error');
+    return false;
+  }
+}
+
+export async function deleteCacheDB(db) {
+  const ok = await askConfirm(
+    `移除「${db.name}」的登记？只删除登记行，不删除磁盘上的物理文件；该库已无分组绑定时才可移除。`,
+    { title: '删除缓存库登记', okText: '删除登记' },
+  );
+  if (!ok) return false;
+  try {
+    await api.deleteSQLiteDB(db.id);
+    notify('缓存库登记已删除（物理文件保留）');
+    await Promise.all([loadSQLiteDBs({ silent: true }), loadGroups({ silent: true })]);
+    return true;
+  } catch (e) {
+    notify('删除登记失败：' + e.message, 'error', 5200);
+    return false;
+  }
+}
+
+export async function migrateGroupCache(group, targetDbId) {
+  // 已有未完成迁移时不允许再发起：必须先恢复原目标，避免 A→B 中断后改 A→C。
+  if (state.migration) {
+    notify('有未完成的缓存迁移，请先在设置页恢复完成，再改绑分组', 'error', 5600);
+    return false;
+  }
+  const targetName = targetDbId
+    ? (state.sqliteDBs.find(d => d.id === targetDbId)?.name || '目标缓存库')
+    : '默认缓存库';
+  let preview = null;
+  try {
+    preview = await api.groupCachePreview(group.id, targetDbId);
+  } catch (e) {
+    notify('读取迁移预览失败：' + e.message, 'error');
+    return false;
+  }
+  const ok = await askConfirm(
+    `将分组「${group.name}」的全部缓存（${preview.entries} 条，${fmtBytes(preview.bytes || 0)}）迁移到「${targetName}」？` +
+    '迁移期间该组缓存写入会暂时被拒绝（请求仍正常回源），确认后开始搬移。',
+    { title: '切换缓存库', okText: '开始迁移' },
+  );
+  if (!ok) return false;
+  try {
+    const res = await api.migrateGroupDB(group.id, targetDbId);
+    notify(`迁移完成：${res.entries} 条缓存已搬到「${targetName}」`);
+    await Promise.all([
+      loadGroups({ silent: true }), loadSQLiteDBs({ silent: true }),
+      loadStats({ silent: true }), loadEntries({ silent: true }),
+      loadMigrationState({ silent: true }),
+    ]);
+    return true;
+  } catch (e) {
+    notify('迁移失败（源数据与旧绑定已保留）：' + e.message, 'error', 7200);
+    await loadMigrationState({ silent: true });
+    return false;
+  }
+}
+
 export async function loadRules({ silent = false } = {}) {
   state.rulesLoading = true;
   try {
@@ -275,10 +481,12 @@ export async function loadEntries({ silent = true } = {}) {
       limit: state.entriesLimit,
       offset: state.entriesOffset,
       ruleId: state.entriesRule,
+      method: state.entriesMethod,
       q: state.entriesQuery,
     });
     state.entries = {
       total: data?.total || 0,
+      bytes: data?.bytes || 0,
       items: Array.isArray(data?.items) ? data.items : [],
     };
     // 删除后当前页可能越界，自动回退。
@@ -335,6 +543,7 @@ export async function refreshAll() {
     loadGroups({ silent: true }),
     loadRules({ silent: true }),
     loadLogs({ silent: true }),
+    loadMigrationState({ silent: true }),
   ]);
   if (state.route.name === 'cache') await loadEntries({ silent: true });
 }
@@ -356,7 +565,7 @@ export async function toggleRule(rule) {
 }
 
 export async function setRuleMode(rule, mode) {
-  const nextMode = ['normal', 'passthrough', 'intercept'].includes(mode) ? mode : 'normal';
+  const nextMode = ['normal', 'passthrough', 'intercept', 'mock'].includes(mode) ? mode : 'normal';
   if ((rule.mode || 'normal') === nextMode) return rule;
   const next = deepClone(rule);
   next.mode = nextMode;
@@ -371,6 +580,23 @@ export async function setRuleMode(rule, mode) {
     return saved;
   } catch (e) {
     notify('切换模式失败：' + e.message, 'error');
+    return null;
+  }
+}
+
+export async function setRuleMockScenario(rule, scenarioId) {
+  const next = deepClone(rule);
+  if (!next.mock_response) next.mock_response = { status: 200, content_type: 'application/json; charset=utf-8', body: '{}' };
+  next.mock_response.active_scenario = String(scenarioId || '');
+  try {
+    const saved = await api.updateRule(rule.id, next);
+    const i = state.rules.findIndex(r => r.id === rule.id);
+    if (i >= 0) state.rules[i] = saved;
+    const label = scenarioId ? ((saved.mock_response?.scenarios || []).find(s => s.id === scenarioId)?.name || scenarioId) : '默认响应';
+    notify('模拟场景已切换为「' + label + '」');
+    return saved;
+  } catch (e) {
+    notify('切换场景失败：' + e.message, 'error');
     return null;
   }
 }
@@ -466,8 +692,19 @@ export async function duplicateRule(rule, name = '', upstreamURL = '') {
 }
 
 export async function deleteRule(rule) {
+  let dsNote = '';
+  const dset = rule.mock_response && rule.mock_response.dataset;
+  if (dset && dset.name) {
+    const others = (state.rules || []).filter(r => r.id !== rule.id
+      && r.mock_response && r.mock_response.dataset
+      && r.mock_response.dataset.name === dset.name
+      && (!rule.group_id || r.group_id === rule.group_id));
+    dsNote = others.length
+      ? ` 绑定数据集「${dset.name}」仍被其他 ${others.length} 条规则引用，不会被删除。`
+      : ` 绑定数据集「${dset.name}」会保留，可在数据集页单独重置或删除。`;
+  }
   const ok = await askConfirm(
-    `删除规则「${rule.name}」？该规则的缓存条目也会一并删除，此操作不可撤销。`,
+    `删除规则「${rule.name}」？该规则的缓存条目也会一并删除，此操作不可撤销。${dsNote}`,
     { title: '删除规则', okText: '删除' },
   );
   if (!ok) return false;
@@ -510,6 +747,18 @@ export async function deleteEntry(hash) {
   } catch (e) {
     notify('删除失败：' + e.message, 'error');
     return false;
+  }
+}
+
+// batchDeleteEntries 删除匹配筛选条件的缓存；payload 由 CacheView 的批量清理弹窗组装。
+export async function batchDeleteEntries(payload) {
+  try {
+    const res = await api.batchDeleteEntries(payload);
+    await Promise.all([loadEntries({ silent: true }), loadStats({ silent: true }), loadRules({ silent: true })]);
+    return res;
+  } catch (e) {
+    notify('批量清理失败：' + e.message, 'error', 5200);
+    return null;
   }
 }
 
@@ -878,6 +1127,17 @@ export const actions = {
   createGroup,
   updateGroup,
   deleteGroup,
+  loadConfig,
+  updateConfig,
+  clearAdminToken,
+  loadSQLiteDBs,
+  createCacheDB,
+  setDefaultCacheDB,
+  deleteCacheDB,
+  migrateGroupCache,
+  loadMigrationState,
+  resumeMigration,
+  checkpointWAL,
   loadRules,
   loadEntries,
   loadLogs,
@@ -885,6 +1145,7 @@ export const actions = {
   refreshAll,
   toggleRule,
   setRuleMode,
+  setRuleMockScenario,
   markRuleAsWebSocket,
   exportPack,
   importPack,
@@ -892,6 +1153,7 @@ export const actions = {
   deleteRule,
   flushCache,
   deleteEntry,
+  batchDeleteEntries,
   setTheme,
   toggleTheme,
   buildCurl,
@@ -919,8 +1181,12 @@ export const pageMeta = computed(() => {
   switch (r.name) {
     case 'console': return { title: '调试台', eyebrow: '请求工作台' };
     case 'rules': return { title: '规则', eyebrow: '分组与路由' };
+    case 'datasets': return { title: '数据集', eyebrow: '有状态模拟数据' };
+    case 'relations': return { title: '关联关系', eyebrow: '规则与数据集' };
+    case 'prompts': return { title: 'AI 提示词', eyebrow: '场景提示词生成' };
     case 'cache': return { title: '缓存', eyebrow: '响应存储' };
     case 'logs': return { title: '日志', eyebrow: '请求追踪' };
+    case 'settings': return { title: '设置', eyebrow: '基础配置与数据存储' };
     case 'help': return { title: '帮助', eyebrow: '使用说明与内置样例' };
     default: return { title: '概览', eyebrow: '运行状态' };
   }

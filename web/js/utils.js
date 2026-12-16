@@ -79,6 +79,7 @@ export function cacheMeta(cache) {
     case 'PASS': return { label: 'PASS', text: '未匹配', cls: 'pass' };
     case 'PASSTHROUGH': return { label: 'PASSTHROUGH', text: '透传回源', cls: 'passthrough' };
     case 'FALLBACK': return { label: 'FALLBACK', text: '默认响应', cls: 'fallback' };
+    case 'MOCK': return { label: 'MOCK', text: '本地模拟', cls: 'hit' };
     default: return { label: cache || '—', text: cache || '未知', cls: 'none' };
   }
 }
@@ -87,6 +88,7 @@ export const MODE_META = {
   normal: { label: '正常', short: '缓存优先', desc: '命中缓存直接返回，未命中时回源并写入缓存。' },
   passthrough: { label: '透传', short: '始终回源', desc: '每次都转发到上游，并自动记录最后一次响应备用。' },
   intercept: { label: '拦截', short: '只读缓存', desc: '绝不回源；命中缓存直接返回，未命中返回默认响应。' },
+  mock: { label: '模拟', short: '本地模板', desc: '无需上游，按模板与场景本地生成数据；开启缓存即可落盘。' },
 };
 
 export function modeMeta(mode) {
@@ -99,6 +101,24 @@ export function ruleEffectivePath(rule) {
   const slug = rule?.group_slug;
   if (!slug) return p;
   return '/redirect/' + slug + (p === '/' ? '/' : p);
+}
+
+export function ruleDatasetName(rule) {
+  const d = rule && rule.mock_response && rule.mock_response.dataset;
+  return d ? String(d.name || '').trim() : '';
+}
+
+// 与运行时 dataset.Execute 的匹配顺序一致：
+// 先找规则同分组同名数据集，找不到且规则有分组时再回退到未分组的全局数据集。
+export function resolveRuleDataset(rule, datasets) {
+  const name = ruleDatasetName(rule);
+  if (!name) return null;
+  const list = datasets || [];
+  const gid = (rule && rule.group_id) || '';
+  const exact = list.find(ds => ds.name === name && (ds.group_id || '') === gid);
+  if (exact) return exact;
+  if (!gid) return null;
+  return list.find(ds => ds.name === name && !ds.group_id) || null;
 }
 
 export function methodClass(method) {

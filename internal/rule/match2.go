@@ -57,7 +57,7 @@ func (d *RequestData) JSON() (any, error) {
 // 已具备 mock/upstream 定义的规则不会被改写，因此同一份规则可被并发请求安全共享
 // （代理层的规则缓存依赖这一点）。
 func MatchRule(ru *store.Rule, data *RequestData) (*Bindings, bool, error) {
-	if ru.Mock == nil || ru.Upstream == nil {
+	if ru.Mock == nil || (ru.Mode != store.ModeMock && ru.Upstream == nil) {
 		if err := EnsureSpec(ru); err != nil {
 			return nil, false, err
 		}

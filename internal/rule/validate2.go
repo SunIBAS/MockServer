@@ -1,6 +1,8 @@
 package rule
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -8,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"mock_server/internal/mockgen"
 	"mock_server/internal/store"
 )
 
@@ -88,7 +91,69 @@ func Prepare(ru *store.Rule) error {
 		ru.Examples = map[string]string{}
 	}
 	ru.WS = normalizeWS(ru.WS)
+	ru.MockResp = normalizeMockResp(ru.MockResp, ru.Mode == store.ModeMock)
 	return EnsureSpec(ru)
+}
+
+func normalizeMockResp(m *store.MockResponse, isMock bool) *store.MockResponse {
+	if m == nil {
+		if !isMock {
+			return nil
+		}
+		return &store.MockResponse{
+			Status:      200,
+			ContentType: "application/json; charset=utf-8",
+			Headers:     map[string]string{},
+			Body:        "{}",
+		}
+	}
+	if m.Status == 0 {
+		m.Status = 200
+	}
+	if m.ContentType == "" {
+		m.ContentType = "application/json; charset=utf-8"
+	}
+	if m.Headers == nil {
+		m.Headers = map[string]string{}
+	}
+	m.ActiveScenario = strings.TrimSpace(m.ActiveScenario)
+	for i := range m.ConditionalScenarios {
+		cs := &m.ConditionalScenarios[i]
+		cs.Scenario = strings.TrimSpace(cs.Scenario)
+		cs.When.Source = strings.ToLower(strings.TrimSpace(cs.When.Source))
+		if cs.When.Source == "" {
+			cs.When.Source = "query"
+		}
+		cs.When.Name = strings.TrimSpace(cs.When.Name)
+		cs.When.Op = strings.ToLower(strings.TrimSpace(cs.When.Op))
+		cs.When.Format = strings.ToLower(strings.TrimSpace(cs.When.Format))
+		cs.When.Pattern = strings.TrimSpace(cs.When.Pattern)
+	}
+	for i := range m.Scenarios {
+		sc := &m.Scenarios[i]
+		sc.ID = strings.TrimSpace(sc.ID)
+		sc.Name = strings.TrimSpace(sc.Name)
+		if sc.ID == "" {
+			if sc.Name != "" {
+				sc.ID = sc.Name
+			} else {
+				sc.ID = fmt.Sprintf("scenario-%d", i+1)
+			}
+		}
+		if sc.Name == "" {
+			sc.Name = sc.ID
+		}
+		if sc.Status == 0 {
+			sc.Status = 200
+		}
+		if sc.ContentType == "" {
+			sc.ContentType = "application/json; charset=utf-8"
+		}
+		if sc.Headers == nil {
+			sc.Headers = map[string]string{}
+		}
+	}
+	return m
 }
 
 // ValidateRule 校验并规范化规则；有错误时返回第一个错误的汇总。
@@ -109,7 +174,9 @@ func ValidateRule(ru *store.Rule) error {
 // ValidateSpec 返回完整校验报告（含变量映射、示例请求、上游预览）。
 func ValidateSpec(ru *store.Rule) *ValidationReport {
 	r := &ValidationReport{Valid: true, Variables: []VariableInfo{}}
-	if ru.Mock == nil || ru.Upstream == nil {
+	ru.Mode = store.NormalizeMode(ru.Mode)
+	isMock := ru.Mode == store.ModeMock
+	if ru.Mock == nil || (!isMock && ru.Upstream == nil) {
 		r.addError("规则缺少完整的 mock/upstream 定义")
 		r.finish()
 		return r
@@ -125,7 +192,6 @@ func ValidateSpec(ru *store.Rule) *ValidationReport {
 	}
 
 	// 运行模式与默认响应
-	ru.Mode = store.NormalizeMode(ru.Mode)
 	if ru.Mode == store.ModeIntercept {
 		if !ru.CacheEnabled {
 			r.addWarning("拦截模式未开启缓存：将始终返回失败默认响应")
@@ -134,22 +200,27 @@ func ValidateSpec(ru *store.Rule) *ValidationReport {
 			r.addWarning("拦截模式未配置“失败默认响应”：未命中缓存时将返回 502")
 		}
 	}
+	if isMock {
+		validateMockResponse(ru, r)
+	}
 	validateFallback(ru, r)
 
 	// 方法
 	if !validMethodOrAny(mock.Method) {
 		r.addError("本服务方法无效: " + mock.Method)
 	}
-	if strings.Contains(up.Method, ",") {
-		r.addError("上游方法只能选择一个（不支持多方法）")
-	} else if !validMethodOrAny(up.Method) {
-		r.addError("上游方法无效: " + up.Method)
-	}
 	if mock.Method == "*" {
 		r.addWarning("本服务方法为“任意”，建议选择具体方法，以便区分 GET/POST 的 Body 行为")
 	}
-	if up.Method == "*" {
-		r.addWarning("上游方法为“任意”，转发时将沿用请求方法")
+	if !isMock {
+		if strings.Contains(up.Method, ",") {
+			r.addError("上游方法只能选择一个（不支持多方法）")
+		} else if !validMethodOrAny(up.Method) {
+			r.addError("上游方法无效: " + up.Method)
+		}
+		if up.Method == "*" {
+			r.addWarning("上游方法为“任意”，转发时将沿用请求方法")
+		}
 	}
 
 	// 路径
@@ -168,27 +239,29 @@ func ValidateSpec(ru *store.Rule) *ValidationReport {
 			r.addError("本服务路径不能包含 ? 或 #，Query 请单独填写")
 		}
 	}
-	if _, err := CompilePathTemplate(up.Path); err != nil {
-		r.addError("上游路径错误: " + err.Error())
-	}
-	if strings.Contains(up.Path, "?") {
-		r.addError("上游路径不能包含 ?，Query 请单独填写")
-	}
-	if v := TemplateVars(up.BaseURL); len(v) > 0 {
-		r.addError("上游 Base URL 不支持变量，请把变量放到 Path/Query/Header/Body 中")
-	}
-	u, err := url.Parse(strings.TrimSpace(up.BaseURL))
-	if err != nil || u.Scheme == "" || u.Host == "" {
-		r.addError("上游 Base URL 必须包含协议与主机，例如 http://192.168.1.10:8080")
-	} else {
-		if u.Scheme != "http" && u.Scheme != "https" {
-			r.addError("上游 Base URL 只支持 http/https")
+	if !isMock {
+		if _, err := CompilePathTemplate(up.Path); err != nil {
+			r.addError("上游路径错误: " + err.Error())
 		}
-		if strings.Trim(u.Path, "/") != "" {
-			r.addError("上游 Base URL 只填写协议+主机，不要包含路径；路径请填在 Path 中")
+		if strings.Contains(up.Path, "?") {
+			r.addError("上游路径不能包含 ?，Query 请单独填写")
 		}
-		if u.RawQuery != "" || u.Fragment != "" {
-			r.addError("上游 Base URL 不能包含 Query 或 #")
+		if v := TemplateVars(up.BaseURL); len(v) > 0 {
+			r.addError("上游 Base URL 不支持变量，请把变量放到 Path/Query/Header/Body 中")
+		}
+		u, err := url.Parse(strings.TrimSpace(up.BaseURL))
+		if err != nil || u.Scheme == "" || u.Host == "" {
+			r.addError("上游 Base URL 必须包含协议与主机，例如 http://192.168.1.10:8080")
+		} else {
+			if u.Scheme != "http" && u.Scheme != "https" {
+				r.addError("上游 Base URL 只支持 http/https")
+			}
+			if strings.Trim(u.Path, "/") != "" {
+				r.addError("上游 Base URL 只填写协议+主机，不要包含路径；路径请填在 Path 中")
+			}
+			if u.RawQuery != "" || u.Fragment != "" {
+				r.addError("上游 Base URL 不能包含 Query 或 #")
+			}
 		}
 	}
 	if strings.Contains(mock.Path, "//") {
@@ -197,22 +270,26 @@ func ValidateSpec(ru *store.Rule) *ValidationReport {
 
 	// Query / Header 字段
 	validateFields(mock.Query, "query", true, r)
-	validateFields(up.Query, "query", false, r)
 	validateFields(mock.Headers, "header", true, r)
-	validateFields(up.Headers, "header", false, r)
+	if !isMock {
+		validateFields(up.Query, "query", false, r)
+		validateFields(up.Headers, "header", false, r)
+	}
 
 	// Body
 	validateBody(mock.Body, true, mock.Method, r)
-	validateBody(up.Body, false, up.Method, r)
-	validateMethodBodyHints(mock, up, r)
+	if !isMock {
+		validateBody(up.Body, false, up.Method, r)
+		validateMethodBodyHints(mock, up, r)
+		if up.Body != nil && up.Body.Mode == "json" && up.Body.Template == "" {
+			r.addError("上游 JSON Body 模板为空")
+		}
+	}
 	if mock.Body != nil && len(mock.Body.Captures) > 0 && mock.Body.Mode != "json" {
 		r.addError("Body 取值（captures）需要把本服务 Body 模式设为 json")
 	}
 	if mock.Body != nil && mock.Body.Mode == "json" && mock.Body.Template == "" && len(mock.Body.Captures) == 0 {
 		r.addError("本服务 JSON Body 模板为空；如不需要匹配 Body，请把模式设为“无”")
-	}
-	if up.Body != nil && up.Body.Mode == "json" && up.Body.Template == "" {
-		r.addError("上游 JSON Body 模板为空")
 	}
 
 	// 缓存
@@ -235,7 +312,9 @@ func ValidateSpec(ru *store.Rule) *ValidationReport {
 	src := map[string]map[string]bool{}
 	use := map[string]map[string]bool{}
 	collectMockVars(mock, src, r)
-	collectUpstreamVars(up, use, r)
+	if !isMock {
+		collectUpstreamVars(up, use, r)
+	}
 
 	names := map[string]bool{}
 	for n := range src {
@@ -260,7 +339,16 @@ func ValidateSpec(ru *store.Rule) *ValidationReport {
 		if info.Example == "" {
 			info.Example = name
 		}
-		if len(info.Sources) == 0 {
+		if isMock {
+			if len(info.Sources) > 1 {
+				info.Status = "error"
+				info.Message = "存在多个捕获来源：" + strings.Join(info.Sources, "、")
+				r.addError(fmt.Sprintf("变量 ${%s} 有多个捕获来源：%s。请只保留一个来源，或改用不同变量名",
+					name, strings.Join(info.Sources, "、")))
+			} else {
+				info.Uses = []string{"mock_response"}
+			}
+		} else if len(info.Sources) == 0 {
 			info.Status = "error"
 			info.Message = "上游引用了该变量，但本服务请求中没有捕获来源"
 			r.addError(fmt.Sprintf("上游引用了 ${%s}，但本服务请求中没有捕获来源", name))
@@ -295,6 +383,108 @@ func ValidateSpec(ru *store.Rule) *ValidationReport {
 func (r *ValidationReport) addError(s string) {
 	r.Valid = false
 	r.Errors = append(r.Errors, s)
+}
+
+func validateMockResponse(ru *store.Rule, r *ValidationReport) {
+	m := ru.MockResp
+	if m == nil {
+		return
+	}
+	checkOne := func(label string, status int, ct string, headers map[string]string, delayMs int, body string, tpl json.RawMessage) {
+		if status < 100 || status > 599 {
+			r.addError(fmt.Sprintf("%s状态码 %d 无效", label, status))
+		}
+		if delayMs < 0 || delayMs > 60000 {
+			r.addError(fmt.Sprintf("%s延迟 delay_ms 需在 0–60000 毫秒之间", label))
+		}
+		if strings.ContainsAny(ct, "\r\n") {
+			r.addError(label + " Content-Type 不能包含换行符")
+		}
+		for name, value := range headers {
+			if !headerNameRe.MatchString(name) {
+				r.addError(fmt.Sprintf("%s Header 名 %q 无效", label, name))
+			}
+			if strings.ContainsAny(value, "\r\n") {
+				r.addError(fmt.Sprintf("%s Header %s 的值不能包含换行符", label, name))
+			}
+		}
+		if len(bytes.TrimSpace(tpl)) > 0 {
+			if _, err := mockgen.RenderJSON(tpl, ru.Examples, mockgen.Options{Seed: 1}); err != nil {
+				r.addError(fmt.Sprintf("%s JSON 模板无效: %v", label, err))
+			}
+		} else if strings.Contains(strings.ToLower(ct), "json") && strings.TrimSpace(body) != "" {
+			if _, err := mockgen.RenderJSON([]byte(body), ru.Examples, mockgen.Options{Seed: 1}); err != nil {
+				r.addWarning(fmt.Sprintf("%s Body 不是合法 JSON（将按纯文本输出）: %v", label, err))
+			}
+		}
+	}
+	checkOne("模拟响应", m.Status, m.ContentType, m.Headers, m.DelayMs, m.Body, m.Template)
+	if m.Dataset != nil {
+		if strings.TrimSpace(m.Dataset.Name) == "" {
+			r.addError("模拟数据集名称 dataset.name 不能为空")
+		}
+		op := strings.ToLower(strings.TrimSpace(m.Dataset.Op))
+		switch op {
+		case "list", "get", "create", "update", "patch", "patch_all", "delete", "batch_delete":
+		default:
+			r.addError(fmt.Sprintf("模拟数据集操作 dataset.op %q 无效（支持 list/get/create/update/patch/patch_all/delete/batch_delete）", m.Dataset.Op))
+		}
+		env := strings.ToLower(strings.TrimSpace(m.Dataset.Envelope))
+		if env != "" && env != "data" && env != "code" && env != "raw" {
+			r.addError(fmt.Sprintf("模拟数据集信封 dataset.envelope %q 无效（支持 data/code/raw）", m.Dataset.Envelope))
+		}
+	}
+	seen := map[string]bool{}
+	foundActive := m.ActiveScenario == ""
+	for i, sc := range m.Scenarios {
+		lbl := fmt.Sprintf("场景 #%d(%s)", i+1, sc.Name)
+		if seen[sc.ID] {
+			r.addError(fmt.Sprintf("模拟场景 ID %q 重复", sc.ID))
+		}
+		seen[sc.ID] = true
+		if m.ActiveScenario != "" && (sc.ID == m.ActiveScenario || sc.Name == m.ActiveScenario) {
+			foundActive = true
+		}
+		checkOne(lbl, sc.Status, sc.ContentType, sc.Headers, sc.DelayMs, sc.Body, sc.Template)
+	}
+	if !foundActive {
+		r.addError(fmt.Sprintf("当前生效场景 %q 不存在", m.ActiveScenario))
+	}
+	for i, cs := range m.ConditionalScenarios {
+		lbl := fmt.Sprintf("条件场景 #%d", i+1)
+		if strings.TrimSpace(cs.Scenario) == "" {
+			r.addError(lbl + " 缺少 scenario")
+		} else if !seen[cs.Scenario] {
+			r.addError(fmt.Sprintf("%s 引用的场景 %q 不存在", lbl, cs.Scenario))
+		}
+		if cs.When.Name == "" {
+			r.addError(lbl + " 缺少 when.name（Query 参数名或 Header 名）")
+		}
+		switch cs.When.Source {
+		case "", "query", "header":
+		default:
+			r.addError(fmt.Sprintf("%s when.source %q 无效（支持 query/header）", lbl, cs.When.Source))
+		}
+		switch cs.When.Op {
+		case "missing", "present", "invalid":
+		default:
+			r.addError(fmt.Sprintf("%s when.op %q 无效（支持 missing/present/invalid）", lbl, cs.When.Op))
+		}
+		if cs.When.Op == "invalid" {
+			switch cs.When.Format {
+			case "", "int", "integer", "number", "float", "date", "regex":
+			default:
+				r.addError(fmt.Sprintf("%s when.format %q 无效（支持 int/number/date/regex）", lbl, cs.When.Format))
+			}
+			if cs.When.Format == "regex" {
+				if cs.When.Pattern == "" {
+					r.addError(lbl + " format=regex 时必须提供 when.pattern")
+				} else if _, err := regexp.Compile(cs.When.Pattern); err != nil {
+					r.addError(fmt.Sprintf("%s when.pattern 正则无效: %v", lbl, err))
+				}
+			}
+		}
+	}
 }
 
 func validateFallback(ru *store.Rule, r *ValidationReport) {
@@ -730,6 +920,11 @@ func buildPreview(ru *store.Rule, r *ValidationReport) {
 		sampleURL += "?" + enc
 	}
 	r.Sample = &SampleRequest{Method: method, URL: sampleURL, Headers: headers, Body: body}
+
+	if ru.Mode == store.ModeMock {
+		r.Example = sampleURL
+		return
+	}
 
 	// 构造上游预览
 	data := &RequestData{

@@ -7,8 +7,12 @@ import OverviewView from './views/Overview.js';
 import ConsoleView from './views/Console.js';
 import RulesView from './views/RulesView.js';
 import RuleEditorView from './views/RuleEditor.js';
+import DatasetsView from './views/DatasetsView.js';
+import RelationsView from './views/RelationsView.js';
+import PromptsView from './views/PromptsView.js';
 import CacheView from './views/CacheView.js';
 import LogsView from './views/LogsView.js';
+import SettingsView from './views/SettingsView.js';
 import HelpView from './views/HelpView.js';
 
 const { createApp, computed, onMounted, watch } = window.Vue;
@@ -18,17 +22,25 @@ const VIEWS = {
   console: ConsoleView,
   rules: RulesView,
   rule: RuleEditorView,
+  datasets: DatasetsView,
+  relations: RelationsView,
+  prompts: PromptsView,
   cache: CacheView,
   logs: LogsView,
+  settings: SettingsView,
   help: HelpView,
 };
 
 const NAV = [
   { key: 'overview', path: '/overview', label: '概览', icon: 'overview' },
+  { key: 'prompts', path: '/prompts', label: 'AI 提示词', icon: 'wand' },
   { key: 'console', path: '/console', label: '调试台', icon: 'console' },
   { key: 'rules', path: '/rules', label: '规则', icon: 'rules' },
+  { key: 'datasets', path: '/datasets', label: '数据集', icon: 'database' },
+  { key: 'relations', path: '/relations', label: '关联', icon: 'link' },
   { key: 'cache', path: '/cache', label: '缓存', icon: 'cache' },
   { key: 'logs', path: '/logs', label: '日志', icon: 'logs' },
+  { key: 'settings', path: '/settings', label: '设置', icon: 'sliders' },
   { key: 'help', path: '/help', label: '帮助', icon: 'help' },
 ];
 

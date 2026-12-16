@@ -78,7 +78,7 @@ func (h *Handler) streamSSE(w http.ResponseWriter, r *http.Request, ru *store.Ru
 	var body bytes.Buffer
 	var delays []int64
 	last := time.Now()
-	remaining := h.maxBody
+	remaining := h.effectiveMaxBody()
 	clientGone := false
 
 	for {

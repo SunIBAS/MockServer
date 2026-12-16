@@ -317,7 +317,22 @@ func templateHasMissingVar(tpl string, b *Bindings) bool {
 }
 
 // BuildSpecKey 计算缓存 Key；bypass=true 表示必须绕过缓存。
+// 当 up 为 nil（例如 mode=mock 无上游规则）时，以请求路径与生效场景替代 target_url。
 func BuildSpecKey(ru *store.Rule, b *Bindings, data *RequestData, up *UpstreamRequest) (hash, display string, bypass bool, err error) {
+	targetURL := ""
+	if up != nil {
+		targetURL = up.URL
+	} else {
+		targetURL = "mock://" + data.Path
+		if enc := data.Query.Encode(); enc != "" {
+			targetURL += "?" + enc
+		}
+		if ru.MockResp != nil {
+			if _, scID := ru.MockResp.ResolveScenarioFor(data.Query, data.Headers); scID != "" {
+				targetURL += "#scenario=" + scID
+			}
+		}
+	}
 	if len(ru.KeyParts) > 0 {
 		pathVars := map[string]string{}
 		for name, v := range b.Values {
@@ -330,10 +345,15 @@ func BuildSpecKey(ru *store.Rule, b *Bindings, data *RequestData, up *UpstreamRe
 			URL:    &url.URL{Path: data.Path, RawQuery: data.Query.Encode()},
 			Header: data.Headers,
 		}
-		kvs := BuildKeyValues(ru.KeyParts, pathVars, req, data.Body, up.URL)
+		kvs := BuildKeyValues(ru.KeyParts, pathVars, req, data.Body, targetURL)
 		for _, kv := range kvs {
 			if kv.Missing && kv.Required {
 				return "", "", true, nil
+			}
+		}
+		if ru.MockResp != nil {
+			if _, scID := ru.MockResp.ResolveScenarioFor(data.Query, data.Headers); scID != "" {
+				kvs = append(kvs, KeyValue{Source: "scenario", Value: scID})
 			}
 		}
 		return HashKey(ru.ID, kvs), KeyDisplay(kvs), false, nil
@@ -348,8 +368,12 @@ func BuildSpecKey(ru *store.Rule, b *Bindings, data *RequestData, up *UpstreamRe
 			Sensitive: sensitiveBinding(b.Values[name].Source),
 		})
 	}
-	kvs = append(kvs, KeyValue{Source: "target_url", Value: up.URL})
-	if ru.Mock != nil && (ru.Mock.Body == nil || ru.Mock.Body.Mode != "none" || (ru.Upstream != nil && ru.Upstream.Body != nil && ru.Upstream.Body.Mode == "passthrough")) {
+	kvs = append(kvs, KeyValue{Source: "target_url", Value: targetURL})
+	includeBody := ru.Mock != nil && (ru.Mock.Body == nil || ru.Mock.Body.Mode != "none" || (ru.Upstream != nil && ru.Upstream.Body != nil && ru.Upstream.Body.Mode == "passthrough"))
+	if !includeBody && ru.Mode == store.ModeMock && len(data.Body) > 0 {
+		includeBody = true
+	}
+	if includeBody {
 		sum := sha256.Sum256(data.Body)
 		kvs = append(kvs, KeyValue{Source: "body", Value: hex.EncodeToString(sum[:])})
 	}

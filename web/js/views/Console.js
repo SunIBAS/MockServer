@@ -14,6 +14,8 @@ export default {
     const c = state.console;
     const quickRule = ref('');
     const responseEl = ref(null);
+    const mainEl = ref(null);
+    const historyOpen = ref(true);
     const methodOpen = ref(false);
     const methodWrap = ref(null);
 
@@ -104,7 +106,8 @@ export default {
     function restore(item) {
       actions.restoreHistory(item);
       actions.notify('已载入历史请求', 'info', 1600);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (mainEl.value) mainEl.value.scrollTo({ top: 0, behavior: 'smooth' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     async function clearHistory() {
       const ok = await actions.askConfirm('清空本地请求历史？这不会影响服务端日志。', { title: '清空历史', okText: '清空', danger: false });
@@ -137,7 +140,7 @@ export default {
     onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
 
     return {
-      state, actions, c, quickRule, responseEl, methodOpen, methodWrap, METHODS,
+      state, actions, c, quickRule, responseEl, mainEl, historyOpen, methodOpen, methodWrap, METHODS,
       bodyDisabled, activeParams, activeHeaders, fullURL, responseHeaders, requestHeaderRows,
       responseIsJSON, prettyBody, responseTabCount, historyCount,
       addParam, addHeader, removeRow, formatBody, send, fillFromRule, saveAsRule,
@@ -147,38 +150,45 @@ export default {
     };
   },
   template: `
-  <div class="view console-view">
+  <div class="view console-view scroll-view">
     <div class="console-layout">
-      <aside class="history-panel card">
+      <aside class="history-panel card" :class="{ collapsed: !historyOpen }">
         <header class="history-head">
           <div>
             <h3>历史</h3>
             <p>{{ historyCount ? historyCount + ' 条本地记录' : '仅保存在此浏览器' }}</p>
           </div>
-          <button v-if="historyCount" class="btn btn-ghost btn-icon btn-sm" title="清空历史" @click="clearHistory"><icon name="trash" :size="15"/></button>
+          <div class="history-head-actions">
+            <button v-if="historyCount" class="btn btn-ghost btn-icon btn-sm" title="清空历史" @click="clearHistory"><icon name="trash" :size="15"/></button>
+            <button class="btn btn-ghost btn-icon btn-sm" :title="historyOpen ? '收起历史' : '展开历史'" @click="historyOpen = !historyOpen">
+              <icon :name="historyOpen ? 'chevronUp' : 'chevronDown'" :size="15"/>
+            </button>
+          </div>
         </header>
-        <div v-if="!historyCount" class="history-empty">
-          <icon name="clock" :size="21"/>
-          <span>发送请求后会出现在这里</span>
-        </div>
-        <div v-else class="history-list">
-          <button v-for="h in c.history" :key="h.id" class="history-item" @click="restore(h)" :title="historyPath(h)">
-            <div class="history-row1">
-              <method-badge :method="h.method"/>
-              <span class="history-path mono">{{ truncate(historyPath(h), 36) }}</span>
-            </div>
-            <div class="history-row2">
-              <span v-if="h.status" class="history-status" :class="h.status < 400 ? 'ok' : 'bad'">{{ h.status }}</span>
-              <span v-else class="history-status bad">ERR</span>
-              <cache-badge v-if="h.cache" :cache="h.cache"/>
-              <span class="muted tiny">{{ fmtRelative(h.ts) }}</span>
-              <span v-if="h.duration" class="muted tiny">{{ fmtDuration(h.duration) }}</span>
-            </div>
-          </button>
+        <div v-if="historyOpen" class="history-body">
+          <div v-if="!historyCount" class="history-empty">
+            <icon name="clock" :size="21"/>
+            <span>发送请求后会出现在这里</span>
+          </div>
+          <div v-else class="history-list">
+            <button v-for="h in c.history" :key="h.id" class="history-item" @click="restore(h)" :title="historyPath(h)">
+              <div class="history-row1">
+                <method-badge :method="h.method"/>
+                <span class="history-path mono">{{ truncate(historyPath(h), 48) }}</span>
+              </div>
+              <div class="history-row2">
+                <span v-if="h.status" class="history-status" :class="h.status < 400 ? 'ok' : 'bad'">{{ h.status }}</span>
+                <span v-else class="history-status bad">ERR</span>
+                <cache-badge v-if="h.cache" :cache="h.cache"/>
+                <span class="muted tiny">{{ fmtRelative(h.ts) }}</span>
+                <span v-if="h.duration" class="muted tiny">{{ fmtDuration(h.duration) }}</span>
+              </div>
+            </button>
+          </div>
         </div>
       </aside>
 
-      <div class="console-main">
+      <div ref="mainEl" class="console-main">
         <section class="card request-card">
           <header class="request-top">
             <div class="request-line">

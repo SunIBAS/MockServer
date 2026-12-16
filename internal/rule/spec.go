@@ -8,9 +8,29 @@ import (
 	"mock_server/internal/store"
 )
 
-// EnsureSpec 把规则统一成 v2 的“双请求 + 变量”模型。
+// EnsureSpec 把规则统一成 v2 的“双请求 + 变量”模型（mode=mock 时允许省略 upstream）。
 // 旧规则会在内存中完成转换；转换失败时保留旧字段并给出警告。
 func EnsureSpec(ru *store.Rule) error {
+	isMock := store.NormalizeMode(ru.Mode) == store.ModeMock
+	if isMock {
+		if ru.Mock == nil {
+			ru.Mock = &store.RequestSpec{
+				Method: "GET",
+				Path:   ru.LocalPath,
+				Body:   &store.BodySpec{Mode: "none"},
+			}
+			if len(ru.Methods) > 0 && ru.Methods[0] != "" {
+				ru.Mock.Method = ru.Methods[0]
+			}
+		}
+		if err := NormalizeSpec(ru); err != nil {
+			ru.Legacy = true
+			ru.SpecWarning = err.Error()
+			return err
+		}
+		SyncLegacyFields(ru)
+		return nil
+	}
 	if ru.Mock != nil || ru.Upstream != nil {
 		if ru.Mock == nil || ru.Upstream == nil {
 			ru.Legacy = true
@@ -73,40 +93,43 @@ func MigrateLegacyRules(st *store.Store) (int, error) {
 
 // NormalizeSpec 规范化方法、默认值、字段名与示例值。
 func NormalizeSpec(ru *store.Rule) error {
-	if ru.Mock == nil || ru.Upstream == nil {
+	isMock := store.NormalizeMode(ru.Mode) == store.ModeMock
+	if ru.Mock == nil || (!isMock && ru.Upstream == nil) {
 		return fmt.Errorf("规则缺少完整的 mock/upstream 定义")
 	}
 	ru.SpecVersion = 2
 	ru.Mock.Method = normalizeMethod(ru.Mock.Method, "GET")
-	if ru.Upstream.Method == "" {
-		ru.Upstream.Method = ru.Mock.Method
-	}
-	ru.Upstream.Method = normalizeMethod(ru.Upstream.Method, ru.Mock.Method)
 	if ru.Mock.Body == nil {
 		ru.Mock.Body = &store.BodySpec{Mode: "none"}
 	}
-	if ru.Upstream.Body == nil {
-		ru.Upstream.Body = &store.BodySpec{Mode: "none"}
-	}
 	ru.Mock.Body.Mode = normalizeBodyMode(ru.Mock.Body.Mode, "none")
-	ru.Upstream.Body.Mode = normalizeBodyMode(ru.Upstream.Body.Mode, "none")
-	if ru.Upstream.HeaderMode == "" {
-		ru.Upstream.HeaderMode = "all"
-	}
-	if ru.Upstream.HeaderMode != "all" && ru.Upstream.HeaderMode != "defined" {
-		ru.Upstream.HeaderMode = "all"
-	}
 	normalizeFields(&ru.Mock.Query)
 	normalizeFields(&ru.Mock.Headers)
-	normalizeFields(&ru.Upstream.Query)
-	normalizeFields(&ru.Upstream.Headers)
 	normalizeFields(&ru.Mock.Body.Fields)
-	normalizeFields(&ru.Upstream.Body.Fields)
-	if ru.Examples == nil {
-		ru.Examples = map[string]string{}
-	}
 	if ru.Mock.Path == "" {
 		ru.Mock.Path = "/"
+	}
+	if ru.Upstream != nil {
+		if ru.Upstream.Method == "" {
+			ru.Upstream.Method = ru.Mock.Method
+		}
+		ru.Upstream.Method = normalizeMethod(ru.Upstream.Method, ru.Mock.Method)
+		if ru.Upstream.Body == nil {
+			ru.Upstream.Body = &store.BodySpec{Mode: "none"}
+		}
+		ru.Upstream.Body.Mode = normalizeBodyMode(ru.Upstream.Body.Mode, "none")
+		if ru.Upstream.HeaderMode == "" {
+			ru.Upstream.HeaderMode = "all"
+		}
+		if ru.Upstream.HeaderMode != "all" && ru.Upstream.HeaderMode != "defined" {
+			ru.Upstream.HeaderMode = "all"
+		}
+		normalizeFields(&ru.Upstream.Query)
+		normalizeFields(&ru.Upstream.Headers)
+		normalizeFields(&ru.Upstream.Body.Fields)
+	}
+	if ru.Examples == nil {
+		ru.Examples = map[string]string{}
 	}
 	return nil
 }
@@ -145,7 +168,7 @@ func normalizeFields(fs *[]store.Field) {
 
 // SyncLegacyFields 把新模型同步回旧字段，保证旧脚本/旧前端仍能读到。
 func SyncLegacyFields(ru *store.Rule) {
-	if ru.Mock == nil || ru.Upstream == nil {
+	if ru.Mock == nil {
 		return
 	}
 	if ru.Mock.Method == "*" && len(ru.Methods) > 1 {
@@ -156,6 +179,11 @@ func SyncLegacyFields(ru *store.Rule) {
 		ru.Methods = []string{ru.Mock.Method}
 	}
 	ru.LocalPath = dollarToLegacy(ru.Mock.Path)
+	if ru.Upstream == nil {
+		ru.TargetURL = ""
+		ru.QueryMode = "template"
+		return
+	}
 	ru.TargetURL = legacyTarget(ru.Upstream)
 	switch {
 	case !ru.Upstream.PassQuery:

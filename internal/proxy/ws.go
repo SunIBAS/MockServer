@@ -86,7 +86,7 @@ type wsPlayItem struct {
 // replayWS 建立本地 WebSocket 连接并回放对话组。
 func (h *Handler) replayWS(w http.ResponseWriter, r *http.Request, ru *store.Rule, vars map[string]string, start time.Time) {
 	conn, err := wsproto.Upgrade(w, r, wsproto.UpgradeOptions{
-		MaxMessage: int(h.maxBody),
+		MaxMessage: int(h.effectiveMaxBody()),
 		Header: http.Header{
 			"X-Cache":     {"HIT"},
 			"X-WS-Groups": {fmt.Sprintf("%d", len(ru.WS.Groups))},
@@ -266,8 +266,8 @@ func (h *Handler) proxyWS(w http.ResponseWriter, r *http.Request, ru *store.Rule
 	up, _, err := wsproto.Dial(target, wsproto.DialOptions{
 		Header:       upReq.Headers,
 		Subprotocols: clientSubprotocols(r),
-		Timeout:      h.clientTimeout,
-		MaxMessage:   int(h.maxBody),
+		Timeout:      h.effectiveTimeout(),
+		MaxMessage:   int(h.effectiveMaxBody()),
 	})
 	if err != nil {
 		h.wsFailure(w, r, ru, vars, start, err.Error())
@@ -276,7 +276,7 @@ func (h *Handler) proxyWS(w http.ResponseWriter, r *http.Request, ru *store.Rule
 	defer up.Close()
 
 	conn, err := wsproto.Upgrade(w, r, wsproto.UpgradeOptions{
-		MaxMessage:  int(h.maxBody),
+		MaxMessage:  int(h.effectiveMaxBody()),
 		Subprotocol: up.Subprotocol(),
 		Header:      http.Header{"X-Cache": {"PASSTHROUGH"}},
 	})

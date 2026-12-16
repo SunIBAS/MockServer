@@ -55,6 +55,17 @@ export default {
     const detailError = ref('');
     const detailTab = ref('body');
 
+    // 按 Key 批量清理
+    const batchOpen = ref(false);
+    const batchScope = ref('filter');
+    const batchFilters = ref({ rule_id: '', q: '', method: '' });
+    const batchKey = ref('');
+    const batchMatch = ref('contains');
+    const batchPreview = ref({ count: 0, bytes: 0 });
+    const batchPreviewLoading = ref(false);
+    const batchPreviewError = ref('');
+    const batchDeleting = ref(false);
+
     // 版本（源本 + 副本）
     const versions = ref(null);
     const variantDetail = ref(null);
@@ -132,6 +143,22 @@ export default {
       const id = versions.value?.active_id;
       if (!id || id === 'original') return '源本';
       return (versions.value?.items || []).find(v => v.id === id)?.name || '副本';
+    });
+    const storageBytes = computed(() =>
+      allVersions.value.reduce((n, v) => n + Number(v.body_size || 0), 0));
+    const batchHasFilter = computed(() => {
+      if (batchScope.value !== 'filter') return !!batchKey.value.trim();
+      const f = batchFilters.value;
+      return !!(f.rule_id || f.q || f.method || batchKey.value.trim());
+    });
+    const batchScopeHint = computed(() => {
+      if (batchScope.value === 'all') return '忽略当前页面筛选，仅按下面的 Key 条件匹配全部规则。';
+      const f = batchFilters.value;
+      const parts = [];
+      if (f.rule_id) parts.push('规则：' + (state.rules.find(r => r.id === f.rule_id)?.name || f.rule_id));
+      if (f.method) parts.push('方法：' + f.method);
+      if (f.q) parts.push('搜索：' + f.q);
+      return parts.length ? parts.join(' · ') : '当前没有规则 / 方法 / 搜索筛选，需要填写 Key 条件。';
     });
     const selMeta = computed(() => {
       const found = allVersions.value.find(v => v.id === selID.value);
@@ -463,12 +490,99 @@ export default {
     }, 320);
     watch(search, doSearch);
 
+    function batchPayload(dryRun) {
+      const base = batchScope.value === 'filter'
+        ? { rule_id: batchFilters.value.rule_id, q: batchFilters.value.q, method: batchFilters.value.method }
+        : {};
+      const payload = { ...base, key: batchKey.value.trim(), match: batchMatch.value };
+      if (dryRun) payload.dry_run = true;
+      return payload;
+    }
+
+    const previewBatch = debounce(async () => {
+      if (!batchOpen.value) return;
+      batchPreviewError.value = '';
+      if (!batchHasFilter.value) {
+        batchPreview.value = { count: 0, bytes: 0 };
+        batchPreviewLoading.value = false;
+        return;
+      }
+      batchPreviewLoading.value = true;
+      try {
+        batchPreview.value = await api.batchDeleteEntries(batchPayload(true));
+      } catch (e) {
+        batchPreview.value = { count: 0, bytes: 0 };
+        batchPreviewError.value = e.message;
+      } finally {
+        batchPreviewLoading.value = false;
+      }
+    }, 260);
+    watch([batchOpen, batchScope, batchKey, batchMatch], previewBatch);
+
+    function openBatch() {
+      batchFilters.value = {
+        rule_id: state.entriesRule,
+        q: state.entriesQuery,
+        method: state.entriesMethod,
+      };
+      batchScope.value = 'filter';
+      batchKey.value = '';
+      batchMatch.value = 'contains';
+      batchPreview.value = { count: 0, bytes: 0 };
+      batchPreviewError.value = '';
+      batchOpen.value = true;
+    }
+    function closeBatch() {
+      batchOpen.value = false;
+      batchPreview.value = { count: 0, bytes: 0 };
+      batchPreviewError.value = '';
+    }
+    async function submitBatch() {
+      if (!batchHasFilter.value || batchDeleting.value) return;
+      batchDeleting.value = true;
+      try {
+        const preview = await api.batchDeleteEntries(batchPayload(true));
+        if (!preview.count) {
+          batchPreview.value = { count: 0, bytes: 0 };
+          actions.notify('没有匹配的缓存', 'info');
+          return;
+        }
+        const ok = await actions.askConfirm(
+          `将删除 ${preview.count} 条缓存（约 ${fmtBytes(preview.bytes)}），删除后下一次相同请求会重新回源，且不可撤销。`,
+          { title: '批量清理缓存', okText: '删除 ' + preview.count + ' 条' },
+        );
+        if (!ok) return;
+        const res = await actions.batchDeleteEntries(batchPayload(false));
+        if (!res) return;
+        actions.notify(`已删除 ${res.count || 0} 条缓存，释放 ${fmtBytes(res.bytes)}`, 'success', 4200);
+        closeBatch();
+        closeDetail();
+      } catch (e) {
+        actions.notify('批量清理失败：' + e.message, 'error', 5200);
+      } finally {
+        batchDeleting.value = false;
+      }
+    }
+
+    function sizeTitle(e) {
+      const current = Number(e?.body_size || 0);
+      const total = Number(e?.storage_bytes || current);
+      const extra = total - current;
+      return extra > 0
+        ? `含全部响应版本：当前版本 ${fmtBytes(current)}，全部版本合计 ${fmtBytes(total)}`
+        : `响应体大小 ${fmtBytes(current)}`;
+    }
+
     function reload(reset = false) {
       if (reset) state.entriesOffset = 0;
       actions.loadEntries({ silent: false });
       actions.loadStats({ silent: true });
     }
     function onRuleFilter() {
+      state.entriesOffset = 0;
+      actions.loadEntries({ silent: true });
+    }
+    function onMethodFilter() {
       state.entriesOffset = 0;
       actions.loadEntries({ silent: true });
     }
@@ -623,13 +737,17 @@ export default {
       selectVersion, createVariant, startRename, saveRename, moveVersion, activateVersion, removeVersion,
       copyOpen, copyVars, copySaving, copyError, copyVarCount, varLabel, openCopy, closeCopy, submitCopy,
       startBodyEdit, cancelBodyEdit, saveBodyEdit, pickFile, onFilePicked,
-      reload, onRuleFilter, onLimit, prevPage, nextPage, openEntry, closeDetail,
+      reload, onRuleFilter, onMethodFilter, onLimit, prevPage, nextPage, openEntry, closeDetail,
       removeEntry, removeDetail, flushCurrent, openRaw,
+      batchOpen, batchScope, batchFilters, batchKey, batchMatch, batchPreview,
+      batchPreviewLoading, batchPreviewError, batchDeleting, batchHasFilter, batchScopeHint,
+      openBatch, closeBatch, submitBatch,
+      storageBytes, sizeTitle,
       fmtBytes, fmtDate, fmtRelative, truncate,
     };
   },
   template: `
-  <div class="view cache-view">
+  <div class="view cache-view scroll-view">
     <header class="view-head">
       <div>
         <span class="eyebrow">SQLite · 响应缓存</span>
@@ -638,6 +756,7 @@ export default {
       </div>
       <div class="view-actions">
         <button class="btn" @click="reload()"><icon name="refresh" :size="16" :class="{ spin: state.entriesLoading }"/>刷新</button>
+        <button class="btn" @click="openBatch"><icon name="filter" :size="16"/>批量清理</button>
         <button class="btn btn-danger" @click="flushCurrent">
           <icon name="trash" :size="16"/>{{ filterRule ? '清空该规则缓存' : '清空全部缓存' }}
         </button>
@@ -645,8 +764,12 @@ export default {
     </header>
 
     <section class="cache-stats">
-      <div class="mini-stat card"><span>条目总数</span><strong>{{ total }}</strong><small>{{ fmtBytes(state.stats.total_bytes) }}</small></div>
-      <div class="mini-stat card"><span>当前筛选</span><strong>{{ filterRule ? filterRule.name : '全部规则' }}</strong><small>{{ state.entriesQuery ? '搜索：' + state.entriesQuery : '按创建时间倒序' }}</small></div>
+      <div class="mini-stat card"><span>条目总数</span><strong>{{ total }}</strong><small>{{ fmtBytes(state.stats.total_bytes) }} 总占用（含版本）</small></div>
+      <div class="mini-stat card">
+        <span>当前筛选占用</span>
+        <strong>{{ fmtBytes(state.entries.bytes) }}</strong>
+        <small>{{ total }} 条 · {{ filterRule ? filterRule.name : '全部规则' }}{{ state.entriesMethod ? ' · ' + state.entriesMethod : '' }}</small>
+      </div>
       <div class="mini-stat card"><span>命中请求</span><strong>{{ state.stats.hits }}</strong><small>累计 HIT / MISS：{{ state.stats.hits }} / {{ state.stats.misses }}</small></div>
     </section>
 
@@ -661,6 +784,10 @@ export default {
         <optgroup v-for="g in rulesByGroup" :key="g.id" :label="g.name + (g.slug ? '（/' + g.slug + '）' : '')">
           <option v-for="r in g.rules" :key="r.id" :value="r.id">{{ r.name }}</option>
         </optgroup>
+      </select>
+      <select v-model="state.entriesMethod" class="select select-sm" @change="onMethodFilter">
+        <option value="">全部方法</option>
+        <option v-for="m in ['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS']" :key="m" :value="m">{{ m }}</option>
       </select>
       <select v-model.number="state.entriesLimit" class="select select-sm" @change="onLimit">
         <option :value="20">20 条 / 页</option><option :value="50">50 条 / 页</option><option :value="100">100 条 / 页</option>
@@ -689,7 +816,7 @@ export default {
                 <span v-if="e.variant_count" class="badge badge-purple">版本 {{ e.variant_count + 1 }} · {{ e.active_variant_name || '源本' }}</span>
               </td>
               <td class="ellipsis" :title="e.rule_name">{{ e.rule_name || '—' }}</td>
-              <td class="num muted">{{ fmtBytes(e.body_size) }}</td>
+              <td class="num muted" :title="sizeTitle(e)">{{ fmtBytes(e.storage_bytes || e.body_size) }}</td>
               <td class="num"><span class="hits-pill" :class="{ hot: e.hits > 0 }">{{ e.hits || 0 }}</span></td>
               <td class="muted small nowrap" :title="fmtDate(e.created_at)">{{ fmtRelative(e.created_at) }}</td>
               <td class="muted small nowrap">{{ e.expires_at ? fmtDate(e.expires_at) : '永不过期' }}</td>
@@ -718,6 +845,7 @@ export default {
           <div><span>当前版本</span><strong>{{ selMeta.name || '源本' }}</strong></div>
           <div><span>状态</span><status-badge :status="selMeta.status"/></div>
           <div><span>大小</span><strong>{{ fmtBytes(selMeta.body_size) }}</strong></div>
+          <div><span>条目占用</span><strong :title="'含 ' + versionCount + ' 个副本'">{{ fmtBytes(storageBytes) }}</strong></div>
           <div><span>命中次数</span><strong>{{ detail.hits || 0 }}</strong></div>
           <div><span>过期时间</span><strong>{{ detail.expires_at ? fmtDate(detail.expires_at) : '永不过期' }}</strong></div>
         </div>
@@ -931,6 +1059,62 @@ export default {
         <button class="btn" @click="closeDetail">关闭</button>
       </template>
     </side-drawer>
+
+    <div v-if="batchOpen" class="modal-backdrop" @click.self="closeBatch">
+      <div class="modal-panel card" role="dialog" aria-modal="true">
+        <header class="modal-panel-head">
+          <div>
+            <span class="eyebrow">缓存清理</span>
+            <h3>按 Key 批量删除</h3>
+          </div>
+          <button class="btn btn-ghost btn-icon" @click="closeBatch" title="关闭"><icon name="close" :size="16"/></button>
+        </header>
+        <div class="modal-panel-body">
+          <div class="field">
+            <span>清理范围</span>
+            <div class="segmented">
+              <button :class="{ active: batchScope === 'filter' }" @click="batchScope = 'filter'">当前筛选</button>
+              <button :class="{ active: batchScope === 'all' }" @click="batchScope = 'all'">全部规则</button>
+            </div>
+            <small class="field-hint">{{ batchScopeHint }}</small>
+          </div>
+          <div class="edit-grid">
+            <label class="field"><span>Key 匹配</span>
+              <select v-model="batchMatch" class="select select-sm">
+                <option value="contains">包含</option>
+                <option value="prefix">前缀</option>
+                <option value="suffix">后缀</option>
+                <option value="exact">精确等于</option>
+              </select>
+            </label>
+            <label class="field"><span>Key 内容</span>
+              <input v-model="batchKey" class="input mono" spellcheck="false"
+                placeholder="留空表示不限制 Key">
+            </label>
+          </div>
+          <p class="field-hint">Key 条件同时匹配列表里展示的 Key 与 SHA-256；匹配区分大小写，精确匹配需完整填写。</p>
+          <div class="batch-preview" :class="{ empty: !batchPreview.count && !batchPreviewError }">
+            <icon name="database" :size="16"/>
+            <span v-if="batchPreviewLoading">正在统计匹配结果…</span>
+            <span v-else-if="batchPreviewError">{{ batchPreviewError }}</span>
+            <span v-else-if="batchPreview.count">将删除 <b>{{ batchPreview.count }}</b> 条缓存，释放约 <b>{{ fmtBytes(batchPreview.bytes) }}</b></span>
+            <span v-else-if="!batchHasFilter">请选择筛选条件或填写 Key</span>
+            <span v-else>没有匹配的缓存</span>
+          </div>
+          <div v-if="batchScope === 'all' && !batchKey.trim()" class="alert alert-warning">
+            <icon name="alert" :size="16"/>
+            <span>「全部规则」范围必须填写 Key 条件；只想清空一切时请用页面右上角的「清空全部缓存」。</span>
+          </div>
+        </div>
+        <footer class="modal-panel-foot">
+          <button class="btn" @click="closeBatch">取消</button>
+          <button class="btn btn-danger" :disabled="batchDeleting || !batchHasFilter || !batchPreview.count" @click="submitBatch">
+            <icon :name="batchDeleting ? 'refresh' : 'trash'" :size="15" :class="{ spin: batchDeleting }"/>
+            {{ batchDeleting ? '处理中…' : '删除匹配缓存' }}
+          </button>
+        </footer>
+      </div>
+    </div>
 
     <div v-if="copyOpen" class="modal-backdrop" @click.self="closeCopy">
       <div class="modal-panel card" role="dialog" aria-modal="true">

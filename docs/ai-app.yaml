@@ -17,8 +17,8 @@ runtime:
   version: "1.26"
   dependency_manager: "go"
   install_command: "go mod download"
-  build_command: "go build -o mock_server.exe ."
-  start_command: "mock_server.exe -addr 127.0.0.1:8090"
+  build_command: "go build -o bin/mock_server.exe ."
+  start_command: "bin/mock_server.exe -addr 127.0.0.1:8090 -db data/mock_server.db"
   stop_strategy: "process"
   restart_policy: "on-failure"
   working_dir: "."
@@ -30,8 +30,8 @@ service:
 
 files:
   entrypoint: "main.go"
-  config: "mock_server.db"
-  logs: "mock_server.log"
+  config: "data/mock_server.db"
+  logs: "logs/mock_server.log"
 
 documentation:
   readme: "README.md"
@@ -43,5 +43,5 @@ memory:
   failed_attempts: "无"
   known_issues: "无；经平台反向代理 /proxy/<规则>/admin/ 访问时前端 API 404 问题已修复。"
   next_steps: "无。"
-  key_files: "main.go, internal/proxy/, internal/admin/, internal/store/, web/js/api.js, start.bat"
-  do_not_touch: "mock_server.db*、mock_server.exe*、*.log 为运行产物；8080 上的其它进程不属于本项目。"
+  key_files: "main.go, internal/proxy/, internal/admin/, internal/store/, web/js/api.js, scripts/start.bat"
+  do_not_touch: "data/mock_server.db*、bin/mock_server.exe*、logs/*.log 为运行产物；8080 上的其它进程不属于本项目。"
